@@ -1,0 +1,64 @@
+# Etapa 3: equilibracao NPT ate a densidade estabilizar
+#
+# A simulacao e dividida em blocos. Ao final de cada bloco, a densidade
+# media do bloco e comparada com a do bloco anterior. Quando a variacao
+# relativa fica abaixo de "tol" em duas comparacoes seguidas, o laco termina. "nmax" limita o numero
+# de blocos caso a densidade nao estabilize.
+# No final, a caixa e reescalada para o tamanho medio do ultimo bloco,
+# para que a producao NVT seja feita na densidade de equilibrio.
+
+variable        T      index 300.0     # temperatura (K)
+variable        P      index 1.0       # pressao (atm)
+variable        bloco  index 2500      # passos por bloco (2500 x 2 fs = 5 ps)
+variable        nmax   index 20        # numero maximo de blocos
+variable        tol    index 0.01      # variacao relativa maxima (1 %)
+
+read_restart    02_nvt.restart
+include         pair.lmp               # coeficientes do pair hybrid nao sao recuperados do restart
+kspace_style    pppm 1.0e-5            # nao e salvo no restart
+
+neighbor        2.0 bin
+neigh_modify    delay 0 every 1 check yes
+
+fix             SHK all shake 0.0001 20 0 b 2 4 5 a 6
+timestep        2.0
+reset_timestep  0                      # alinha os blocos com o contador de passos
+
+fix             NPT all npt temp ${T} ${T} 200.0 iso ${P} ${P} 2000.0
+
+# media da densidade e do lado da caixa em cada bloco
+variable        rho equal density
+variable        L   equal lx
+fix             MEDIA all ave/time 10 $(v_bloco/10) ${bloco} v_rho v_L file 03_npt_blocos.dat
+
+thermo          250
+thermo_style    custom step time temp press pe density vol
+
+variable        rho_ant equal 0.0
+variable        nok equal 0            # comparacoes seguidas abaixo de tol
+variable        i loop ${nmax}
+
+label           laco
+run             ${bloco}
+variable        nb equal $i
+variable        dif equal abs(f_MEDIA[1]-v_rho_ant)/f_MEDIA[1]
+print           "BLOCO ${nb}: densidade media = $(f_MEDIA[1]:%.4f) g/cm3, variacao relativa = $(v_dif:%.4f)"
+if              "${dif} < ${tol}" then "variable nok equal $(v_nok+1)" else "variable nok equal 0"
+if              "${nok} >= 2" then "jump SELF fim"
+variable        rho_ant equal $(f_MEDIA[1])
+next            i
+jump            SELF laco
+
+print           "AVISO: a densidade nao estabilizou em ${nmax} blocos"
+
+label           fim
+print           "DENSIDADE FINAL = $(f_MEDIA[1]:%.4f) g/cm3 apos ${nb} blocos"
+
+# reescala a caixa para o lado medio do ultimo bloco
+variable        s equal $(f_MEDIA[2]/lx)
+change_box      all x scale ${s} y scale ${s} z scale ${s} remap
+print           "Caixa reescalada: lado = $(lx:%.4f) A, densidade = $(density:%.4f) g/cm3"
+
+unfix           MEDIA
+unfix           NPT
+write_restart   03_npt.restart

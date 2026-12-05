@@ -1,0 +1,1204 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[brazil]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{siunitx}
+\usepackage{geometry}
+\usepackage{xspace}
+\usepackage{indentfirst}
+\usepackage{amsmath}
+\usepackage{titlesec}
+\usepackage{xfrac}
+\usepackage[activate={true,nocompatibility},final,tracking=true,kerning=true,factor=1100,stretch=15,shrink=15]{microtype}
+
+\graphicspath{{./imagens/}}
+
+\setlength{\parindent}{1.25cm}
+
+\setlength{\parskip}{0cm}
+
+\setcounter{secnumdepth}{4}
+
+\hypersetup{
+    hidelinks,
+    bookmarksdepth=paragraph,
+    pdftitle={Tutorial Lammps},
+    pdfauthor={Guilherme F. L. Pereira}
+}
+
+\pdfstringdefDisableCommands{\def\href#1#2{#2}\def\underline#1{#1}}
+
+\definecolor{backcolour}{rgb}{0.9,0.9,0.9}
+\definecolor{lemazul}{RGB}{30,113,166}
+\definecolor{lemcinza}{RGB}{95,95,97}
+
+\newcommand{\versao}{1.0}
+
+\lstdefinestyle{mystyle}{
+    backgroundcolor=\color{backcolour},
+    numberstyle=\color{gray},
+    basicstyle=\ttfamily\footnotesize,     
+    breaklines=true,                    
+    keepspaces=true,                 
+    numbers=left,                    
+    numbersep=5pt,     
+    tabsize=2,
+    frame=single,
+    mathescape=true,
+    extendedchars=true,
+    literate={á}{{\'a}}1 {à}{{\`a}}1 {ã}{{\~a}}1 {â}{{\^a}}1
+             {é}{{\'e}}1 {ê}{{\^e}}1 {í}{{\'i}}1
+             {ó}{{\'o}}1 {õ}{{\~o}}1 {ô}{{\^o}}1 {ú}{{\'u}}1
+             {ç}{{\c c}}1 {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1
+             {Ó}{{\'O}}1 {Ú}{{\'U}}1 {Ã}{{\~A}}1 {Õ}{{\~O}}1 {Ç}{{\c C}}1
+}
+
+\lstset{style=mystyle}
+
+\clubpenalty10000
+\widowpenalty10000
+\displaywidowpenalty10000
+
+\pretolerance=10000
+\tolerance=2000 
+\emergencystretch=18pt
+
+\hbadness=2000
+
+\DeclareSIUnit\angstrom{\text{Å}}
+\DeclareSIUnit\elementarycharge{\text{\ensuremath{e}}}
+\DeclareSIUnit\calorie{\text{cal}}
+\DeclareSIUnit\atmosphere{\text{atm}}
+
+\geometry{a4paper,top=30mm,bottom=20mm,left=30mm,right=15mm}
+
+\begin{document}
+
+\begin{titlepage}
+    \centering
+
+    \includegraphics[width=0.55\textwidth]{logo_lem.pdf}
+
+    \vspace*{\fill}
+
+    {\color{lemazul}\rule{\textwidth}{1.5pt}}\\[0.8cm]
+
+    {\fontsize{34}{40}\selectfont\bfseries\color{lemazul} Tutorial de LAMMPS\par}
+
+    \vspace{0.5cm}
+
+    {\Large Introdução à dinâmica molecular\par}
+
+    \vspace{0.6cm}
+
+    {\color{lemazul}\rule{\textwidth}{1.5pt}}
+
+    \vspace{2.5cm}
+
+    {\large\bfseries Guilherme F. L. Pereira\par}
+
+    \vspace*{\fill}
+
+    {\large\color{lemcinza} Versão \versao\ -- Novembro de 2026\par}
+
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{tocdepth}{4}
+\begingroup
+\renewcommand{\underline}[1]{#1}
+\renewcommand{\href}[2]{#2}
+\tableofcontents
+\endgroup
+\newpage
+\pagenumbering{arabic}
+
+\section{Links e ferramentas úteis}
+
+\begin{itemize}
+    \item LAMMPS
+    \begin{itemize}
+        \item \href{https://www.lammps.org/}{\underline{LAMMPS}}
+        \item \href{https://github.com/lammps/lammps/releases}{\underline{Download LAMMPS}}
+        \item \href{https://docs.lammps.org/Manual.html}{\underline{Documentação LAMMPS}}
+    \end{itemize}
+ 
+    \item Arquivos de entrada
+    \begin{itemize}
+        \item \href{https://m3g.github.io/packmol/}{\underline{packmol}}
+        \item \href{https://github.com/paduagroup/fftool}{\underline{fftool}}
+        \item \href{https://github.com/paduagroup/clandp}{\underline{CL\&P}}
+        \item \href{https://github.com/paduagroup/clandpol}{\underline{CL\&Pol}}
+    \end{itemize}
+
+    \item Visualização
+    \begin{itemize}
+        \item \href{https://www.ks.uiuc.edu/Research/vmd/}{\underline{VMD}}
+        \item \href{https://andeplane.github.io/LAMMPSLogPlotter/}{\underline{LammpsLogPlotter} }
+    \end{itemize}
+
+\end{itemize}
+
+\section{Criando arquivos de entrada}
+
+A forma mais prática de se criar os arquivos de entrada necessários para o LAMMPS é utilizando as ferramentas packmol e fftool em conjunto com os campos de força do grupo do Prof. Agilio Padua (CL\&P e CL\&Pol). As moléculas/íons de interesse devem estar em um dos seguintes formatos \texttt{.mol}, \texttt{.pdb}, \texttt{.xyz} ou \texttt{.zmat}. Além do campo de força para os íons/moléculas mais comuns na formação de Líquidos Iônicos e DES, os repositórios do CL\&P e CL\&Pol contam também com essas estruturas em formato \texttt{.xyz} ou \texttt{.zmat}. Com os arquivos de coordenadas atômicas e o arquivo do campo de força em um mesmo diretório deve-se rodar o comando \texttt{fftool} com o número de íons/moléculas seguido do seu arquivo de coordenada e por fim o tamanho da caixa de simulação (\texttt{-~-box} / \unit{\angstrom}) ou densidade do sistema (\texttt{--rho} / \unit{\mol\per\liter}). Pode-se definir uma caixa cúbica, \texttt{--box l}, ortogonal, \texttt{--box lx,ly,lz}, ou triclínica, \texttt{--box lx,ly,lz,$\alpha$,$\beta$,$\gamma$}, com \texttt{l, lx, ly, lz} sendo a dimensão do lado da caixa e $\alpha, \beta, \gamma$ os ângulos entre os vetores do sistema.
+
+\begin{lstlisting}[language=bash]
+ fftool 40 ethanol.xyz 300 spce.zmat --rho 38.0
+ 
+ fftool 40 ethanol.xyz 300 spce.zmat --box 20.0
+ 
+ fftool 40 ethanol.xyz 300 spce.zmat --box 20.0,20.0,20.0
+ 
+ fftool 40 ethanol.xyz 300 spce.zmat --box 20.0,20.0,20.0,90.0,90.0,90.0
+\end{lstlisting}
+
+Esse comando gerará um arquivo \texttt{*\_pack.xyz} para cada molécula diferente utilizada e um arquivo \texttt{pack.inp} com as configurações de entrada para o \texttt{packmol}. Esse arquivo pode ser editado de acordo com a necessidade de gerar diferentes arranjos e/ou geometrias dos íons/moléculas dentro da caixa de simulação, para exemplos e diferentes tipos de restrições acessar a página do \href{https://m3g.github.io/packmol/}{packmol}. Executar o programa \texttt{packmol} e gerar a caixa de simulação com a posição de cada átomo do sistema.
+
+\begin{lstlisting}[language=bash]
+packmol < pack.inp    
+\end{lstlisting}
+
+O programa pode finalizar sua execução com sucesso, caso consiga posicionar todos os átomos respeitando a distância mínima padrão de \qty{2.5}{\angstrom}.
+
+\begin{lstlisting}[language=bash]
+########################################################################
+
+                                 Success! 
+              Final objective function value: .15619E-02
+              Maximum violation of target distance:   0.006815
+              Maximum violation of the constraints: .26025E-03
+
+########################################################################
+
+  Solution written to file: simbox.xyz
+
+------------------------------------------------------------------------
+
+   Running time:    6.63418484      seconds. 
+
+------------------------------------------------------------------------
+\end{lstlisting}
+
+Caso não seja possível distribuir todos os átomos dentro da caixa com as dimensões informadas respeitando a distância mínima o programa gerará dois arquivos de saída, um com uma solução forçada para respeitar as restrições informadas, \texttt{simbox.xyz\_FORCED}, e outro com a melhor solução, mas que não respeita necessariamente as restrições, \texttt{simbox.xyz}.
+
+\begin{lstlisting}[language=bash]
+------------------------------------------------------------------------
+  Forcing the solution to fit the constraints...
+
+------------------------------------------------------------------------
+  The forced point was writen to the 
+  output file: simbox.xyz_FORCED
+
+  If you want that the packing procedure continues
+  for a longer time, add the following keyword 
+  to the input file: 
+
+  nloop [integer]      (ex: nloop 200) 
+
+  The default nloop value is 50 for each molecule.
+
+########################################################################
+  ENDED WITHOUT PERFECT PACKING: 
+  The output file:
+
+    simbox.xyz
+
+  contains the best solution found. 
+
+  Very likely, if the input data was correct, 
+  it is a reasonable starting configuration.
+  Check commentaries above for more details. 
+########################################################################
+   Running time:   0.700747013      seconds. 
+
+------------------------------------------------------------------------
+\end{lstlisting}
+
+Com o arquivo \texttt{simbox.xyz} gerado, basta repetir o comando \texttt{fftool} com as flags \texttt{--lmp}, para gerar os arquivos de entrada para o LAMMPS (\hyperref[subsec:in.lmp]{\texttt{\underline{in.lmp}}} com os comandos para executar a simulação e \hyperref[subsec:data.lmp]{\texttt{\underline{data.lmp}}} com a descrição do sistema), e \texttt{--allpairs}, para gerar os parâmetros $\sigma$ e $\varepsilon$ para as interações interatômicas entre todas as espécies em um arquivo separado (\hyperref[subsec:pair.lmp]{\texttt{\underline{pair.lmp}}}).
+
+\begin{lstlisting}[language=bash]
+ fftool 40 ethanol.xyz 300 spce.zmat --rho 38.0 --lmp --allpairs
+\end{lstlisting}
+
+É importante que o número de moléculas, a ordem dos arquivos e o tamanho da caixa/densidade sejam exatamente os mesmos utilizados na primeira execução do \texttt{fftool}, caso contrário a numeração dos átomos do arquivo \texttt{simbox.xyz} não corresponderá à topologia gerada.
+
+\section{Estrutura dos arquivos de entrada}
+
+\subsection{\texttt{in.lmp}}
+\label{subsec:in.lmp}
+
+Esse arquivo contém os comandos que indicam como o LAMMPS deve executar a simulação. Cada comando tem efeito imediato, o que torna importante a ordem com que eles aparecem. O arquivo de entrada pode ser divido em 4 partes, sendo que as duas últimas podem ser repetidas quantas vezes forem necessárias.
+
+\begin{itemize}
+    \item \hyperref[subsubsec:inicializacao]{\underline{Inicialização}}
+    \item \hyperref[subsubsec:definicao]{\underline{Definição do sistema}}
+    \item \hyperref[subsubsec:configuracao]{\underline{Configuração da simulação}}
+    \item \hyperref[subsubsec:execucao]{\underline{Execução da simulação}}
+\end{itemize}
+
+A primeira linha desse arquivo costuma ser um comentário que descreve o sistema e/ou o software que gerou o arquivo. Comentários sempre iniciam com \# e podem aparecer tanto em uma linha exclusiva, como no final de uma linha que contém um comando, fornecendo um contexto para o comando. Um comando muito longo pode ser quebrado em várias linhas terminando cada linha com o caractere \texttt{\&}.
+
+Um exemplo completo de arquivo \texttt{in.lmp}, reunindo os comandos descritos a seguir, é apresentado na \hyperref[subsubsec:exemplo]{\underline{Seção~\ref*{subsubsec:exemplo}}}.
+
+\subsubsection{Inicialização}
+\label{subsubsec:inicializacao}
+
+Nessa parte estão as configurações que precisam ser definidas antes da definição do sistema. Entre as mais comuns de serem utilizadas temos:
+
+\begin{itemize}
+    \item \hyperref[paragraph:units]{\underline{units}}
+    \item \hyperref[paragraph:boundary]{\underline{boundary}}
+    \item \hyperref[paragraph:dimension]{\underline{dimension}}
+    \item \hyperref[paragraph:atom_style]{\underline{atom\_style}}
+    \item \hyperref[paragraph:bond_style]{\underline{bond\_style}}
+    \item \hyperref[paragraph:angle_style]{\underline{angle\_style}}
+    \item \hyperref[paragraph:dihedral_style]{\underline{dihedral\_style}}
+    \item \hyperref[paragraph:special_bonds]{\underline{special\_bonds}}
+    \item \hyperref[paragraph:pair_style]{\underline{pair\_style}}
+    \item \hyperref[paragraph:pair_modify]{\underline{pair\_modify}}
+    \item \hyperref[paragraph:kspace_style]{\underline{kspace\_style}}
+\end{itemize}
+
+\paragraph{\href{https://docs.lammps.org/units.html}{\underline{\texttt{units}}}}\hfill
+\label{paragraph:units}
+
+\begin{lstlisting}
+    units real
+\end{lstlisting}
+
+Define as unidades das grandezas do sistema. Existe uma variedade de opções para se adequar melhor ao sistema que está sendo utilizado, sendo \texttt{real} o argumento mais utilizado. O argumento padrão para esse comando é o \texttt{lj}, um sistema de unidades reduzidas (adimensionais).
+
+Com o argumento \texttt{real} as grandezas têm as seguintes unidades:
+
+\begin{itemize}
+    \item Massa - grama/mol (\unit{\gram\per\mole})
+    \item Distância - angstrom (\unit{\angstrom})
+    \item Tempo - femtosegundo (\unit{\femto\second})
+    \item Energia - kilocaloria/mol (\unit{\kilo\calorie\per\mole})
+    \item Temperatura - kelvin (\unit{\kelvin})
+    \item Pressão - atmosfera (\unit{\atmosphere})
+    \item Carga - múltiplo da carga elementar (\unit{\elementarycharge}), 1.0 é um próton com carga \qty{1.60217663e-19}{\coulomb}
+\end{itemize}
+
+\paragraph{\href{https://docs.lammps.org/boundary.html}{\underline{\texttt{boundary}}}}\hfill
+\label{paragraph:boundary}
+
+\begin{lstlisting}
+    boundary p p p
+    boundary p p f
+\end{lstlisting}
+
+Define a periodicidade do sistema, sendo um argumento para cada dimensão do sistema, \textit{x}, \textit{y} e \textit{z}. Os argumentos mais utilizados são: \texttt{p} - a dimensão é periódica, permitindo a interação das partículas através dos limites da caixa, quando uma partícula sai por uma extremidade da caixa outra entra pela extremidade oposta e \texttt{f} - a dimensão não é periódica, não permite que as partículas interajam através dos limites da caixa, deletando os átomos que saírem por essa extremidade.
+
+\paragraph{\href{https://docs.lammps.org/dimension.html}{\underline{\texttt{dimension}}}}\hfill
+\label{paragraph:dimension}
+
+\begin{lstlisting}
+    dimension 3
+\end{lstlisting}
+
+O valor padrão é \texttt{3}. Esse comando permite alterar o número de dimensões da simulação para 2, podendo assim realizar simulações 2d.
+
+\paragraph{\href{https://docs.lammps.org/atom_style.html}{\underline{\texttt{atom\_style}}}}\hfill
+\label{paragraph:atom_style}
+
+\begin{lstlisting}
+    atom_style full
+\end{lstlisting}
+
+Esse comando define quais atributos serão associados a cada átomo/partícula do sistema. Esses atributos estão descritos no arquivo \texttt{data.lmp}. O argumento mais utilizado é o \texttt{full}. Esse estilo atômico engloba os seguintes atributos: id do átomo (\texttt{atom\_id}), id da molécula (\texttt{molecule\_id}), tipo  do átomo (\texttt{atom\_type}), carga (\texttt{q}), posição em x, y e z (\texttt{x y z}). Permite também a associação de informações das ligações, ângulos e diedros das moléculas.
+
+\paragraph{\href{https://docs.lammps.org/bond_style.html}{\underline{\texttt{bond\_style}}}}\hfill
+\label{paragraph:bond_style}
+
+\begin{lstlisting}
+    bond_style harmonic
+\end{lstlisting}
+
+Define a fórmula que será utilizada para calcular as interações de ligação entre os átomos de uma molécula. O argumento \texttt{harmonic} utiliza o seguinte potencial:
+
+\begin{equation}
+    E = K(r-r_0)^2
+\end{equation}
+
+Em que $K$ é a constante de estiramento da ligação e $r_0$ a distância de equilíbrio. Para cada ligação deve-se informar esses coeficientes na seção \texttt{Bond Coeffs} do arquivo \texttt{data.lmp}. Note que o fator $\sfrac{1}{2}$ está incluído em $K$; caso a constante de força do campo de força esteja escrita na forma $\sfrac{1}{2}k(r-r_0)^2$, deve-se utilizar $K = \sfrac{1}{2}k$.
+
+\paragraph{\href{https://docs.lammps.org/angle_style.html}{\underline{\texttt{angle\_style}}}}\hfill
+\label{paragraph:angle_style}
+
+\begin{lstlisting}
+    angle_style harmonic
+\end{lstlisting}
+
+Define a fórmula que será utilizada para calcular as interações de ângulo entre os átomos de uma molécula. O argumento \texttt{harmonic} utiliza o seguinte potencial:
+
+\begin{equation}
+    E = K(\theta-\theta_0)^2
+\end{equation}
+
+Em que $K$ é a constante de dobramento do ângulo e $\theta_0$ o ângulo de equilíbrio. Para cada ângulo deve-se informar esses coeficientes na seção \texttt{Angle Coeffs} do arquivo \texttt{data.lmp}. Assim como no \texttt{bond\_style harmonic}, o fator $\sfrac{1}{2}$ está incluído em $K$.
+
+\paragraph{\href{https://docs.lammps.org/dihedral_style.html}{\underline{\texttt{dihedral\_style}}}}\hfill
+\label{paragraph:dihedral_style}
+
+\begin{lstlisting}
+    dihedral_style opls
+\end{lstlisting}
+
+Define a fórmula que será utilizada para calcular as interações de diedro entre os átomos de uma molécula. O argumento \texttt{opls} utiliza o seguinte potencial:
+
+\begin{equation}
+    E = \frac{1}{2}K_1[1+\cos(\phi)]+\frac{1}{2}K_2[1-\cos(2\phi)]+\frac{1}{2}K_3[1+\cos(3\phi)]+\frac{1}{2}K_4[1-\cos(4\phi)]
+\end{equation}
+
+Em que $K_1$, $K_2$, $K_3$ e $K_4$ são as constantes de torção do diedro. Para cada diedro deve-se informar esses coeficientes na seção \texttt{Dihedral Coeffs} do arquivo \texttt{data.lmp}.
+
+\paragraph{\href{https://docs.lammps.org/special_bonds.html}{\underline{\texttt{special\_bonds}}}}\hfill
+\label{paragraph:special_bonds}
+
+\begin{lstlisting}
+    special_bonds lj/coul 0.0 0.0 0.5
+\end{lstlisting}
+
+Os átomos que estão ligados entre si, direta ou indiretamente, distantes por uma, duas ou três ligações têm suas energias de interação modeladas totalmente, ou quase totalmente, pelas interações descritas anteriormente, potencial de ligação, ângulo e diedro. Esse comando é então utilizado para excluir ou reduzir a interação interatômica dos potenciais de Lennard-Jones e/ou Coulomb entre esses átomos próximos. Cada argumento, de \texttt{0.0} a \texttt{1.0}, representa o fator de redução do potencial de Lennard-Jones e Coulomb, sendo que \texttt{0.0} representa a exclusão completa dessa interação entre os átomos distantes por uma, duas ou três ligações, respectivamente. Os valores \texttt{0.0 0.0 0.5} correspondem à convenção dos campos de força OPLS-AA e CL\&P, em que as interações 1-4 são reduzidas pela metade.
+
+\paragraph{\href{https://docs.lammps.org/pair_style.html}{\underline{\texttt{pair\_style}}}}\hfill
+\label{paragraph:pair_style}
+
+\begin{lstlisting}
+    pair_style lj/cut/coul/long 12.0 12.0
+    pair_style hybrid/overlay coul/long/cs 12.0 thole 2.600 12.0
+\end{lstlisting}
+
+Esse comando define como o potencial de interação entre as partículas do sistema será calculado. O LAMMPS possui uma variedade de potenciais que podem ser utilizados, sendo o mais comum o \texttt{lj/cut/coul/long}, utilizando os potenciais de Lennard-Jones e Coulomb. Com esse tipo de potencial, o potencial de Lennard-Jones é calculado de forma direta até a distância de corte (\textit{cutoff}), \texttt{12.0}, e desprezado a partir dela. Já a interação de Coulomb é dividida em duas partes: uma de curto alcance, calculada diretamente no espaço real até o \textit{cutoff}, e outra de longo alcance, calculada no espaço recíproco pelo método definido no comando \hyperref[paragraph:kspace_style]{\texttt{\underline{kspace\_style}}}.
+
+\begin{equation}
+    E = 4\epsilon\left[\left(\frac{\sigma}{r}\right)^{12}-\left(\frac{\sigma}{r}\right)^{6}\right] \qquad  r<r_c
+\end{equation}
+
+\begin{equation}
+    E = \frac{Cq_iq_j}{\epsilon r} \qquad  r<r_c
+\end{equation}
+
+Em que, na equação de Coulomb, $C$ é uma constante de conversão de energia, $q_i$ e $q_j$ as cargas dos átomos e $\epsilon$ a constante dielétrica (NÃO confundir com o parâmetro $\epsilon$ do potencial de Lennard-Jones). Os coeficientes $\epsilon$ e $\sigma$ devem ser informados com o comando \texttt{pair\_coeff} no próprio arquivo \texttt{in.lmp}, na seção \texttt{Pair Coeffs} do arquivo \texttt{data.lmp} ou importados do arquivo \texttt{pair.lmp} e o parâmetro \texttt{cutoff}, $r_c$, informado logo em sequência do tipo de potencial de interação, sendo o primeiro valor o \texttt{cutoff} para o potencial de Lennard-Jones e o segundo para o potencial de Coulomb. Caso apenas um valor seja informado, ele é utilizado para os dois potenciais.
+
+Dependendo da aplicação, mais de um tipo de potencial de interação é necessário. Com a utilização do argumento \texttt{hybrid}, diferentes tipos de potencial interatômico podem ser utilizados para calcular a interação entre os diferentes tipos de átomos, já com o argumento \texttt{hybrid/overlay}, é possível adicionar um potencial extra a grupos de átomos que já possuem uma maneira de calcular as interações interatômicas. Nesses casos é preciso especificar o tipo de interação no comando \texttt{pair\_coeff} quando for informar os coeficientes $\epsilon$ e $\sigma$. O segundo exemplo acima é típico de simulações polarizáveis com o campo de força CL\&Pol (osciladores de Drude).
+
+\paragraph{\href{https://docs.lammps.org/pair_modify.html}{\underline{\texttt{pair\_modify}}}}\hfill
+\label{paragraph:pair_modify}
+
+\begin{lstlisting}
+    pair_modify mix geometric tail yes
+    pair_modify tail yes
+\end{lstlisting}
+
+Com esse comando podemos alterar o comportamento do comando anterior, \texttt{pair\_style}. Como mencionado anteriormente, para cada tipo de átomo é necessário especificar os coeficientes $\epsilon$ e $\sigma$, podendo especificar apenas os coeficientes para a interação entre átomos do mesmo tipo (\texttt{i-i}), ou especificar também os coeficientes para a interação entre átomos de tipos diferentes (\texttt{i-j}). Caso especifique os coeficientes apenas para átomos de mesmo tipo, deve-se utilizar o argumento \texttt{mix} para que o LAMMPS calcule os coeficientes restantes. Como parâmetro para o argumento \texttt{mix} pode-se escolher entre \texttt{geometric}, \texttt{arithmetic} ou \texttt{sixthpower}, sendo que cada parâmetro calcula os coeficientes entre átomos diferentes (\texttt{i-j}) de maneira diferente. Os campos de força OPLS-AA e CL\&P utilizam a regra \texttt{geometric}.
+
+\begin{itemize}
+    \item \texttt{mix geometric}
+    \begin{align*}
+        \epsilon_{ij}&=\sqrt{\epsilon_i\epsilon_j}\\
+        \sigma_{ij}&=\sqrt{\sigma_i\sigma_j}
+    \end{align*}
+    \item \texttt{mix arithmetic}
+    \begin{align*}
+        \epsilon_{ij}&=\sqrt{\epsilon_i\epsilon_j}\\
+        \sigma_{ij}&=\frac{1}{2}(\sigma_i+\sigma_j)
+    \end{align*}
+    \item \texttt{mix sixthpower}
+    \begin{align*}
+        \epsilon_{ij}&=\frac{2\cdot\sqrt{\epsilon_i\epsilon_j}\sigma^3_i\sigma^3_j}{\sigma^6_i+\sigma^6_j}\\
+        \sigma_{ij}&=\left(\frac{1}{2}(\sigma^6_i+\sigma^6_j)\right)^\frac{1}{6}
+    \end{align*}
+\end{itemize}
+
+Outro argumento que pode ser utilizado com o comando \texttt{pair\_modify} é o \texttt{tail yes}. Essa opção deve ser utilizada apenas para sistemas líquidos 3d homogêneos, não deve-se utilizar esse argumento para sistemas não líquidos, 2d, com geometria de placas ou sistemas não homogêneos. Esse argumento adiciona uma correção de longo alcance de Van der Waals para a energia e pressão do sistema.
+
+\paragraph{\href{https://docs.lammps.org/kspace_style.html}{\underline{\texttt{kspace\_style}}}}\hfill
+\label{paragraph:kspace_style}
+
+\begin{lstlisting}
+    kspace_style pppm 1.0e-5
+\end{lstlisting}
+
+Esse comando é responsável por determinar como serão calculadas as interações de Coulomb de longo alcance. Essas interações são calculadas no espaço recíproco e para o \texttt{pair\_style coul/long} existem dois argumentos disponíveis, \texttt{ewald} e \texttt{pppm}. O argumento \texttt{ewald} é a somatória padrão de Ewald e escala como $N^{\frac{3}{2}}$ com $N$ sendo o número de átomos no sistema, já o \texttt{pppm} utiliza a solução \textit{particle-particle particle-mesh} que escala como $N \log N$, sendo quase sempre a opção mais rápida. O parâmetro utilizado após o argumento \texttt{ewald} ou \texttt{pppm} é o valor do erro relativo máximo na força entre os átomos. Para sistemas com placas (\texttt{boundary p p f}) é necessário adicionar o comando \texttt{kspace\_modify slab 3.0}.
+
+\subsubsection{Definição do sistema}
+\label{subsubsec:definicao}
+
+Essa parte do arquivo é muito relevante, pois os comandos que definem informações importantes do sistema, como unidades, estilo e número de átomos, ligações, ângulos e diedros, não podem ser alterados após a criação da caixa de simulação, enquanto que outros comandos, como por exemplo a definição dos coeficientes de interação entre os átomos (\texttt{pair\_coeff}), só podem ser utilizados depois. Existem três maneiras de se definir/construir a caixa de simulação.
+
+\begin{lstlisting}
+    read_data    data.lmp
+    
+    read_restart restart.lmp
+
+
+    lattice      fcc 0.8442
+    region       box block 0.0 40.0 &
+                           0.0 40.0 &
+                           0.0 30.0
+    create_box   1 box
+    create_atoms 1 box
+\end{lstlisting}
+
+Os dois primeiros comandos, \texttt{read\_data} e \texttt{read\_restart} leem as informações dos respectivos arquivos para definir a caixa de simulação, sendo a forma mais comum de se iniciar/reiniciar uma simulação, com programas como o \textit{fftool} gerando esse arquivo. Os últimos comandos, \texttt{lattice}, \texttt{region}, \texttt{create\_box} e \texttt{create\_atoms}, permitem a criação de uma caixa de simulação sem arquivos externos, necessitando informações como o retículo cristalino, tamanho da caixa, e definição manual de cada átomo.
+
+\subsubsection{Configuração da simulação}
+\label{subsubsec:configuracao}
+
+O LAMMPS possui uma grande quantidade de comandos para personalizar a simulação, aqui listarei apenas os mais utilizados.
+
+\begin{itemize}
+    \item \hyperref[paragraph:coeff]{\underline{pair\_coeff, bond\_coeff, angle\_coeff, dihedral\_coeff}}
+    \item \hyperref[paragraph:include]{\underline{include}}
+    \item \hyperref[paragraph:group]{\underline{group}}
+    \item \hyperref[paragraph:variable]{\underline{variable}}
+    \item \hyperref[paragraph:neighbor]{\underline{neighbor}}
+    \item \hyperref[paragraph:neigh_modify]{\underline{neigh\_modify}}
+    \item \hyperref[paragraph:velocity]{\underline{velocity}}
+    \item \hyperref[paragraph:reset_timestep]{\underline{reset\_timestep}}
+    \item \hyperref[paragraph:timestep]{\underline{timestep}}
+    \item \hyperref[paragraph:thermo]{\underline{thermo}}
+    \item \hyperref[paragraph:thermo_style]{\underline{thermo\_style}}
+    \item \hyperref[paragraph:dump]{\underline{dump}}
+    \item \hyperref[paragraph:dump_modify]{\underline{dump\_modify}}
+    \item \hyperref[paragraph:restart]{\underline{restart}}
+    \item \hyperref[paragraph:write_restart]{\underline{write\_restart}}
+    \item \hyperref[paragraph:write_data]{\underline{write\_data}}
+    \item \hyperref[paragraph:fix]{\underline{fix}}
+    \item \hyperref[paragraph:compute]{\underline{compute}}
+\end{itemize}
+
+\paragraph{\href{https://docs.lammps.org/pair_coeff.html}{\underline{\texttt{pair\_coeff}}}, \href{https://docs.lammps.org/bond_coeff.html}{\underline{\texttt{bond\_coeff}}}, \href{https://docs.lammps.org/angle_coeff.html}{\underline{\texttt{angle\_coeff}}}, \href{https://docs.lammps.org/dihedral_coeff.html}{\underline{\texttt{dihedral\_coeff}}}}\hfill
+\label{paragraph:coeff}
+
+\begin{lstlisting}
+    pair_coeff     1 1 0.066000 3.500000
+    pair_coeff     * * 0.0 0.0
+    bond_coeff     5 517.630258 1.000000
+    angle_coeff    6 37.950526 109.470000
+    dihedral_coeff 1 0.0 0.0 0.300000 0.0
+\end{lstlisting}
+
+Esses comandos definem os coeficientes de cada tipo de interação, na mesma ordem e com o mesmo significado das seções \texttt{Pair Coeffs}, \texttt{Bond Coeffs}, \texttt{Angle Coeffs} e \texttt{Dihedral Coeffs} do arquivo \hyperref[subsec:data.lmp]{\texttt{\underline{data.lmp}}}. Eles só podem ser utilizados após a definição do sistema e, caso um coeficiente seja definido tanto no \texttt{data.lmp} como no \texttt{in.lmp}, prevalece o último a ser lido. O asterisco (\texttt{*}) pode ser utilizado para representar todos os tipos, ou intervalos de tipos, por exemplo \texttt{1*3}. Na prática, ao utilizar o \texttt{fftool}, os coeficientes intramoleculares (\texttt{bond}, \texttt{angle} e \texttt{dihedral}) ficam no \texttt{data.lmp} e os de \texttt{pair\_coeff} no \texttt{data.lmp} ou no \texttt{pair.lmp}, com a opção \texttt{--allpairs} no \texttt{fftool}.
+
+\paragraph{\href{https://docs.lammps.org/include.html}{\underline{\texttt{include}}}}\hfill
+\label{paragraph:include}
+
+\begin{lstlisting}
+    include pair.lmp
+\end{lstlisting}
+
+Esse comando abre um novo arquivo de \textit{input} e começa a ler os comandos do LAMMPS desse novo arquivo. Ao finalizar a leitura retorna para o arquivo original e continua a leitura do mesmo.
+
+\paragraph{\href{https://docs.lammps.org/group.html}{\underline{\texttt{group}}}}\hfill
+\label{paragraph:group}
+
+\begin{lstlisting}
+    group ID type 6 7
+    group water type 6 7
+    group ethanol molecule 1:40
+\end{lstlisting}
+
+Alguns outros comandos como \texttt{fix}, \texttt{compute}, \texttt{velocity} podem ser utilizados em grupos de átomos que são definidos com o comando \texttt{group}. O LAMMPS suporta um total de 32 grupos de átomos, já considerando o grupo pré-definido \texttt{all}, que contém todos os átomos do sistema. Logo após o comando \texttt{group} deve-se informar o nome do grupo, \texttt{group-ID}, que será utilizado por outros comandos para executar ações em todos os elementos do conjunto. As formas mais comuns de se definir um grupo são: utilizando o tipo dos átomos, \texttt{type}, o ID dos átomos, \texttt{id}, ou o ID das moléculas, \texttt{molecule}, seguido pelos respectivos números, ou intervalo.
+
+\paragraph{\href{https://docs.lammps.org/variable.html}{\underline{\texttt{variable}}}}\hfill
+\label{paragraph:variable}
+
+\begin{lstlisting}[mathescape=false]
+    variable T     equal 300.0
+    variable P     index 1.0
+    variable name  string etanol_agua
+    variable dens  equal density
+    variable temps loop 3
+\end{lstlisting}
+
+O comando \texttt{variable} cria uma variável que pode ser utilizada em outros comandos do arquivo de entrada, o que facilita a alteração de parâmetros, como temperatura, pressão ou número de passos, que aparecem em vários lugares. A sintaxe é \texttt{variable nome estilo argumentos}. Os estilos mais utilizados são:
+
+\begin{itemize}
+    \item \texttt{equal} - armazena uma fórmula matemática, que pode conter números, outras variáveis e grandezas termodinâmicas do sistema, \texttt{temp}, \texttt{press}, \texttt{vol}, \texttt{density}, \texttt{step} etc. A fórmula é avaliada novamente toda vez que a variável é utilizada.
+    \item \texttt{index} - armazena um ou mais valores, caso mais de um valor seja armazenado é preciso usar o comando \texttt{next nome\_da\_variavel} para acessar os próximos valores. Variáveis \texttt{index} definidas pela linha de comando (\texttt{-var}) não são sobrescritas pelo arquivo de entrada, o que é útil para executar o mesmo \texttt{in.lmp} com parâmetros diferentes (ver \hyperref[sec:executando]{\underline{Seção~\ref*{sec:executando}}}).
+    \item \texttt{string} - armazena um texto, útil para nomes de arquivos.
+    \item \texttt{loop} - armazena uma sequência de inteiros de 1 até N, utilizada em conjunto com os comandos \texttt{next} e \texttt{jump} para construir laços.
+\end{itemize}
+
+Para utilizar o valor de uma variável em um comando utiliza-se \texttt{\$\{nome\_da\_variavel\}}. Nesse caso o valor é substituído no momento em que o comando é lido. Já em comandos como \texttt{thermo\_style}, \texttt{fix ave/time} e \texttt{dump custom} as variáveis são referenciadas como \texttt{v\_nome\_da\_variavel} e avaliadas a cada vez que a informação é calculada. Expressões também podem ser avaliadas imediatamente, sem criar uma variável, com \texttt{\$(expressão)}.
+
+\begin{lstlisting}[mathescape=false]
+    variable T    equal 300.0
+    variable Tini equal 2*${T}
+    
+
+    velocity all create ${Tini} 12345
+    fix NVT all nvt temp ${T} ${T} $(100.0*dt)
+    thermo_style custom step temp press v_dens
+\end{lstlisting}
+
+\paragraph{\href{https://docs.lammps.org/neighbor.html}{\underline{\texttt{neighbor}}}}\hfill
+\label{paragraph:neighbor}
+
+\begin{lstlisting}
+    neighbor skin style
+    neighbor 2.0 bin
+\end{lstlisting}
+
+Esse comando cria uma lista de átomos vizinhos até uma certa distância. Essa distância é definida somando o valor do parâmetro \texttt{cutoff} do comando \texttt{pair\_style} ao valor do argumento \texttt{skin}. O objetivo dessa lista é manter todos os pares de átomos que podem interagir, agora ou nos próximos passos, listados. A utilização dessa distância a mais evita a necessidade de reconstruções constantes dessa lista de possíveis interações. O parâmetro \texttt{style} determina o algoritmo a ser utilizado para a construção da lista, sendo o algoritmo \texttt{bin} quase sempre mais rápido que as outras opções, \texttt{nsq} e \texttt{multi}.
+
+\paragraph{\href{https://docs.lammps.org/neigh_modify.html}{\underline{\texttt{neigh\_modify}}}}\hfill
+\label{paragraph:neigh_modify}
+
+\begin{lstlisting}
+    neigh_modify every 2 delay 10 check yes
+    neigh_modify delay 0 every 1 check yes
+\end{lstlisting}
+
+O comando \texttt{neigh\_modify} complementa o comando \texttt{neighbor} definindo quando e como a lista de vizinhos é atualizada. Dentre os argumentos desse comando pode-se definir uma quantidade mínima de passos que deve ser respeitada antes de avaliar se a lista precisa ser refeita, \texttt{delay}, a cada quantos passos, após a quantidade mínima, a verificação para refazer a lista precisa ser realizada, \texttt{every}, e se o deslocamento acumulado dos átomos deve ser levado em conta, \texttt{check}. Caso a opção \texttt{check yes} seja utilizada, a nova lista de vizinhos só será construída caso, pelo menos, um átomo possua um deslocamento acumulado, desde a última lista de vizinhos, maior do que a metade do valor de \texttt{skin} definida pelo comando \texttt{neighbor}. Outras opções relevantes são o \texttt{exclude} e \texttt{include} que exclui as interações entre certos pares de átomos ou inclui na lista apenas alguns átomos definidos.
+
+\paragraph{\href{https://docs.lammps.org/velocity.html}{\underline{\texttt{velocity}}}}\hfill
+\label{paragraph:velocity}
+
+\begin{lstlisting}
+    velocity all create 300 12345
+    velocity all create 300.0 4928459 rot yes dist gaussian
+\end{lstlisting}
+
+O comando \texttt{velocity} é utilizado para definir ou alterar a velocidade de um grupo de átomos. Logo após o comando deve-se informar o grupo de átomos e o estilo, dentre os principais temos:
+
+\begin{itemize}
+    \item \texttt{create} - gera um novo conjunto de velocidades a partir de um gerador de números aleatórios usando uma \textit{seed} específica com base em uma temperatura definida. Com a opção \texttt{dist gaussian} as velocidades seguem uma distribuição gaussiana, o padrão é \texttt{uniform}. Outras opções úteis são: \texttt{mom yes} e \texttt{rot yes} zeram, respectivamente, o momento linear e angular total do grupo, evitando que o sistema como um todo se desloque ou gire. Para simular réplicas independentes de uma mesma simulação utilizar \textit{seeds} diferentes.
+    \item \texttt{set} - define a velocidade de todos os átomos do grupo. É preciso definir a velocidade nas 3 direções, \textit{x}, \textit{y} e \textit{z}. Caso não deseje alterar o valor de algum componente, basta especificar o valor como \texttt{NULL}.
+    \item \texttt{scale} - diferente do \texttt{create}, esse estilo preserva a distribuição de velocidades já existente no sistema, apenas ajustando os valores para atingir a temperatura alvo.
+    \item \texttt{ramp} - cria um perfil linear de velocidade em uma direção ao longo de outra direção da caixa, muito útil para iniciar uma simulação de cisalhamento.
+    \item \texttt{zero} - remove o momento linear, \texttt{linear}, ou angular, \texttt{angular}, total do grupo.
+\end{itemize}
+
+\paragraph{\href{https://docs.lammps.org/reset_timestep.html}{\underline{\texttt{reset\_timestep}}}}\hfill
+\label{paragraph:reset_timestep}
+
+\begin{lstlisting}
+    reset_timestep 0
+\end{lstlisting}
+
+Altera o número do passo atual da simulação. Esse comando é normalmente utilizado após um minimize ou outra equilibração, usualmente alterando o número do passo para \num{0}. Alguns \texttt{fix} que dependem do tempo decorrido não permitem o uso desse comando enquanto estão definidos. Atenção ao utilizar esse comando em simulações reiniciadas com a opção \texttt{run N upto}, pois o \texttt{run} perderá a referência do passo atual.
+
+\paragraph{\href{https://docs.lammps.org/timestep.html}{\underline{\texttt{timestep}}}}\hfill
+\label{paragraph:timestep}
+
+\begin{lstlisting}
+    timestep 1.0
+\end{lstlisting}
+
+Esse comando define o intervalo do passo de simulação nas equações de integração de movimento, $\Delta t$, em \textit{femtosegundos} para \texttt{units real}, sendo \qty{1.0}{\femto\second} o valor padrão. O valor do \texttt{timestep} deve ser pequeno o suficiente para descrever o movimento mais rápido do sistema, geralmente as vibrações das ligações com hidrogênio, sendo necessário, em alguns sistemas, utilizar valores de \qty{0.5}{\femto\second}. Com a utilização de comandos como o \texttt{fix shake} e a restrição no movimento dessas ligações, valores maiores, como \qty{2.0}{\femto\second}, podem ser utilizados, entretanto, deve-se tomar cuidado, uma vez que valores muito altos de \texttt{timestep} podem levar a inconsistências e ao deslocamento muito grande dos átomos entre um passo e outro, ocasionando a perda de átomos, \texttt{ERROR: Lost atoms}.
+
+\paragraph{\href{https://docs.lammps.org/thermo.html}{\underline{\texttt{thermo}}}}\hfill
+\label{paragraph:thermo}
+
+\begin{lstlisting}
+    thermo 100
+\end{lstlisting}
+
+Define de quantos em quantos passos as informações termodinâmicas do sistema devem ser impressas na tela e salvas no arquivo \texttt{log.lammps}. A utilização de valores muito pequenos leva a arquivos de \textit{log} muito pesados e consome recursos computacionais, deixando a simulação mais lenta.
+
+\paragraph{\href{https://docs.lammps.org/thermo_style.html}{\underline{\texttt{thermo\_style}}}}\hfill
+\label{paragraph:thermo_style}
+
+\begin{lstlisting}
+    thermo_style one
+    thermo_style multi
+    thermo_style custom step time temp press pe ke etotal density vol
+    thermo_style custom step time press evdwl ecoul elong ebond eangle edihed
+\end{lstlisting}
+
+Esse comando determina como e quais propriedades termodinâmicas serão impressas. O estilo padrão, \texttt{one}, imprime alguns valores como passo atual, temperatura, pressão e algumas energias em uma única linha, já com a opção \texttt{multi} mais energias são impressas em blocos com múltiplas linhas. Porém a opção mais utilizada é a \texttt{custom}, que permite escolher as informações que serão impressas. Entre as mais utilizadas temos:
+\begin{itemize}
+    \item \texttt{step}, \texttt{time} - passo e tempo (step*timestep) da simulação
+    \item \texttt{cpu}, \texttt{cpuremain} - tempo de cpu decorrido desde o início do \texttt{run} atual e estimativa do tempo restante para o fim do \texttt{run}  
+    \item \texttt{temp}, \texttt{press} - temperatura e pressão
+    \item \texttt{pe}, \texttt{ke}, \texttt{etotal} - energias potencial, cinética e total
+    \item \texttt{evdwl}, \texttt{ecoul}, \texttt{elong} - energias de van der Waals, Coulomb no espaço real e Coulomb no espaço recíproco
+    \item \texttt{ebond}, \texttt{eangle}, \texttt{edihed} - energias de ligação, ângulo e diedro
+    \item \texttt{vol}, \texttt{density}, \texttt{lx}, \texttt{ly}, \texttt{lz} - volume, densidade (\unit{\gram\per\centi\meter\cubed} em \texttt{units real}) e dimensões da caixa
+    \item \texttt{c\_ID}, \texttt{f\_ID}, \texttt{v\_nome} - valores calculados por um \texttt{compute}, \texttt{fix} ou \texttt{variable}
+\end{itemize}
+
+\paragraph{\href{https://docs.lammps.org/dump.html}{\underline{\texttt{dump}}}}\hfill
+\label{paragraph:dump}
+
+\begin{lstlisting}
+    dump ID group style N file args
+    dump TRJ all custom 5000 traj.lammpstrj id mol type q x y z
+    dump XTC all xtc 1000 traj.xtc
+    dump DCD all dcd 1000 traj.dcd
+\end{lstlisting}
+
+Esse é o comando responsável por salvar a trajetória do sistema, escrevendo periodicamente as informações de cada átomo em um arquivo. Os argumentos desse comando são o nome/identificador do comando, \texttt{ID}, qual grupo de átomos que esse comando atua, \texttt{group}, o estilo/formato do arquivo de saída, \texttt{style}, a frequência de escrita do arquivo em passos, \texttt{N} e o nome do arquivo, \texttt{file}. Alguns estilos de \texttt{dump} necessitam de mais argumentos, como o caso do estilo \texttt{custom}, que permite ao usuário escolher quais informações serão salvas. Entre as mais comuns temos:
+\begin{itemize}
+    \item \texttt{id} - ID do átomo
+    \item \texttt{mol} - molécula a qual esse átomo pertence
+    \item \texttt{type} - tipo do átomo definido no \texttt{data.lmp}
+    \item \texttt{element} - nome do elemento, definido no \texttt{dump\_modify}
+    \item \texttt{q} - carga
+    \item \texttt{x y z} - coordenadas dentro da caixa (\textit{wrapped}): quando um átomo atravessa uma fronteira periódica, sua coordenada volta pelo lado oposto da caixa
+    \item \texttt{xu yu zu} - coordenadas contínuas (\textit{unwrapped}): a coordenada não é trazida de volta para dentro da caixa, sem saltos ao atravessar uma fronteira periódica, necessária para calcular o deslocamento quadrático médio
+    \item \texttt{vx vy vz} - velocidades do átomo
+    \item \texttt{fx fy fz} - força total sobre o átomo
+\end{itemize}
+
+Ao utilizar o formato \texttt{custom} é comum salvar o arquivo com o formato \texttt{.lammpstrj}, que pode ser lido pelo VMD. As trajetórias são os arquivos que mais ocupam espaço em disco nas simulações por isso a frequência de escrita deve ser escolhida de acordo com a análise que será feita: análises estruturais, como RDF, não precisam de configurações muito próximas, enquanto funções de correlação temporais precisam de uma frequência maior. Quando fazemos a equilibração e produção com um mesmo arquivo \texttt{in.lmp} pode-se remover um \textit{dump} com o comando \texttt{undump ID} para alterar o que será salvo, alterar o nome do arquivo ou resetar o timestep.
+
+\paragraph{\href{https://docs.lammps.org/dump_modify.html}{\underline{\texttt{dump\_modify}}}}\hfill
+\label{paragraph:dump_modify}
+
+\begin{lstlisting}
+    dump_modify TRJ sort id
+    dump_modify TRJ element C C H O H H O
+    dump_modify XTC unwrap yes
+    dump_modify TRJ append yes
+\end{lstlisting}
+
+Altera o comportamento de um \textit{dump} já definido, identificado pelo seu \texttt{ID}. As opções mais utilizadas são:
+
+\begin{itemize}
+    \item \texttt{sort id} - escreve os átomos ordenados pelo seu ID. Em simulações paralelas, com \texttt{mpi}, a ordem em que os átomos são escritos muda entre uma escrita e outra, o que pode atrapalhar análises com programas externos
+    \item \texttt{element} - associa um símbolo químico ou identificador escolhido para cada tipo de átomo, na mesma ordem da seção \texttt{Masses} do \texttt{data.lmp}, facilitando a visualização
+    \item \texttt{unwrap yes} - escreve as coordenadas contínuas (\textit{unwrapped}) nos estilos \texttt{xtc} e \texttt{dcd}, necessário para algumas análises
+    \item \texttt{append yes} - adiciona as novas configurações ao final de um arquivo já existente, em vez de sobrescrevê-lo, útil ao reiniciar uma simulação
+\end{itemize}
+
+\paragraph{\href{https://docs.lammps.org/restart.html}{\underline{\texttt{restart}}}}\hfill
+\label{paragraph:restart}
+
+\begin{lstlisting}
+    restart 50000 restart.a.lmp restart.b.lmp
+    restart 50000 restart.*.lmp
+\end{lstlisting}
+
+Esse comando é muito importante para simulações longas. O comando permite salvar, periodicamente, um arquivo binário com o estado completo do sistema, incluindo posições, velocidades, caixa e parte das configurações do sistema, que pode ser lido pelo comando \texttt{read\_restart} para continuar uma simulação. Informações/configurações relacionadas à \texttt{fix}, \texttt{compute}, \texttt{variable}, \texttt{neighbor}, \texttt{neigh\_modify}, \texttt{kspace\_style}, \texttt{thermo}, \texttt{dump} e \texttt{restart} não ficam salvas nos arquivos de \textit{restart}, sendo necessário redefini-las para continuar uma simulação. Os coeficientes de estilos \texttt{hybrid}, como o \texttt{pair\_style hybrid} gerado pelo \texttt{fftool}, também não são salvos, sendo necessário incluir novamente o \texttt{pair.lmp}. Com dois nomes de arquivo, \texttt{restart.a.lmp restart.b.lmp}, o LAMMPS alterna a escrita entre eles, mantendo sempre os dois últimos estados salvos, garantindo que exista pelo menos um arquivo íntegro caso a simulação seja interrompida durante a escrita. Já com um arquivo só e o caractere \texttt{*} no nome, o asterisco é substituído pelo passo atual e um novo arquivo é gerado a cada escrita. Os arquivos de \textit{restart} são binários e podem não ser compatíveis entre versões diferentes do LAMMPS.
+
+\paragraph{\href{https://docs.lammps.org/write_restart.html}{\underline{\texttt{write\_restart}}}}\hfill
+\label{paragraph:write_restart}
+
+\begin{lstlisting}
+    write_restart final.restart
+\end{lstlisting}
+
+Esse comando permite a escrita de um arquivo de \texttt{restart} uma única vez, assim que ele é lido. Normalmente é utilizado no final de uma etapa de simulação, para guardar, em um arquivo leve, o estado do sistema e permitir que etapas/simulações seguintes possam ser iniciadas a partir desse ponto.
+
+\paragraph{\href{https://docs.lammps.org/write_data.html}{\underline{\texttt{write\_data}}}}\hfill
+\label{paragraph:write_data}
+
+\begin{lstlisting}
+    write_data final.lmp
+    write_data final.lmp nocoeff
+    write_data final.lmp pair ij
+\end{lstlisting}
+
+Similar ao \texttt{write\_restart}, esse comando salva o estado atual do sistema, porém no formato de texto, igual ao formato do \hyperref[subsec:data.lmp]{\texttt{\underline{data.lmp}}}. Diferente do arquivo binário de \textit{restart}, o arquivo gerado por esse comando pode ser lido por qualquer versão do LAMMPS com o comando \texttt{read\_data}, assim como editado por outros programas. Com a opção \texttt{nocoeff}, o LAMMPS não escreve os coeficientes do campo de força, como \texttt{pair\_coeff}, \texttt{bond\_coeff}, \texttt{angle\_coeff} e \texttt{dihedral\_coeff}. Já com a opção \texttt{pair ij}, os coeficientes entre todos os pares \texttt{i-j} serão escritos, e não apenas para os pares \texttt{i-i}.
+
+\paragraph{\href{https://docs.lammps.org/fixes.html}{\underline{\texttt{fix}}}}\hfill
+\label{paragraph:fix}
+
+\begin{lstlisting}
+    fix ID group style args
+    fix NVE all nve
+    fix NVT all nvt temp 300.0 300.0 100.0
+    fix NPT all npt temp 300.0 300.0 100.0 iso 1.0 1.0 1000.0
+    fix SHK all shake 0.0001 20 0 b 5 a 6
+    fix MOM all momentum 1000 linear 1 1 1
+    fix FRZ wall setforce 0.0 0.0 0.0
+    fix RIG water rigid/nvt/small molecule temp 300.0 300.0 100.0
+    fix CONP bot electrode/conp -1.0 1.805 couple top 1.0 symm on
+    unfix NVT
+\end{lstlisting}
+
+O comando \texttt{fix} é o mais importante de uma simulação, pois ele define operações que são aplicadas ao sistema durante o \texttt{run}, como a integração das equações de movimento, o controle de temperatura e pressão e restrições geométricas. \textbf{Sem um \texttt{fix} de integração, \texttt{nve}, \texttt{nvt}, \texttt{npt}, os átomos não se movem.} Os argumentos são: o nome do \texttt{fix}, \texttt{ID}, o grupo de átomos sobre o qual ele atua, o estilo e os argumentos de cada estilo. Um \texttt{fix} permanece ativo em todos os \texttt{run} seguintes até ser removido com \texttt{unfix ID}. Os estilos mais utilizados são:
+
+\subparagraph{\href{https://docs.lammps.org/fix_nve.html}{\underline{\texttt{nve}}}}\hfill
+
+\begin{lstlisting}
+    fix NVE all nve
+\end{lstlisting}
+
+Utilizado para integrar as equações de movimento em um ensemble microcanônico, com número de partículas, volume e energia constantes. Esse \texttt{fix} não possui argumentos além do grupo em que ele vai atuar. É muito utilizado em conjunto com termostatos que não integram as equações de movimento, mas alteram as velocidades, como o \texttt{langevin}.
+
+\subparagraph{\href{https://docs.lammps.org/fix_nh.html}{\underline{\texttt{nvt}}}}\hfill
+
+\begin{lstlisting}
+    fix NVT all nvt temp 300.0 300.0 100.0
+    fix AQC all nvt temp 300.0 500.0 100.0
+    run 100000
+    unfix AQC
+\end{lstlisting}
+
+Utilizado para integrar as equações de movimento em um ensemble canônico, com número de partículas, volume e temperatura constantes. Utiliza o termostato Nosé-Hoover. Além do grupo em que o \texttt{fix} vai atuar também necessita dos argumentos de \texttt{temp}, que são: a temperatura inicial, a final e constante de amortecimento ($T_{damp}$). Quando a temperatura inicial e final são diferentes, como no segundo exemplo, a temperatura do grupo alvo varia linearmente ao longo do \texttt{run}, o que é útil em processos de aquecimento ou resfriamento gradual do sistema. Um valor recomendado para o $T_{damp}$ é o de 100 vezes o \texttt{timestep}, ou seja, \qty{100}{\femto\second} para um $\Delta t = \qty{1}{\femto\second}$ ou \qty{50}{\femto\second} para um $\Delta t = \qty{0.5}{\femto\second}$.
+
+\subparagraph{\href{https://docs.lammps.org/fix_nh.html}{\underline{\texttt{npt}}}}\hfill
+
+\begin{lstlisting}
+    fix NPT all npt temp 300.0 300.0 100.0 iso   1.0 1.0 1000.0
+    fix NPT all npt temp 300.0 300.0 100.0 aniso 1.0 1.0 1000.0
+    fix NPT all npt temp 300.0 300.0 100.0 z     1.0 1.0 1000.0
+\end{lstlisting}
+
+Utilizado para integrar as equações de movimento em um ensemble isotérmico-isobárico. Utiliza o termostato e barostato Nosé-Hoover. Além do grupo em que o \texttt{fix} vai atuar também necessita dos argumentos de \texttt{temp}, de temperatura igual ao \texttt{nvt}, e argumentos para o barostato que são: forma do barostato, pressão inicial, a final e constante de amortecimento ($P_{damp}$). Entre as possíveis formas de barostato que podemos usar temos: \texttt{iso}, acopla as três dimensões da caixa, variando todas as dimensões de forma igual, mantendo o formato da caixa, \texttt{aniso}, permite que cada dimensão da caixa varie independentemente da outra, \texttt{tri}, permite a variação também dos ângulos, usado com caixas triclínicas. É possível controlar somente uma dimensão, utilizando as opções \texttt{x}, \texttt{y} ou \texttt{z}, como no último exemplo que utiliza \texttt{z}, útil para sistemas com interface ou placas no plano \textit{xy}. Um valor recomendado para o $P_{damp}$ é o de 1000 vezes o \texttt{timestep}.
+
+\subparagraph{\href{https://docs.lammps.org/fix_shake.html}{\underline{\texttt{shake}}}}\hfill
+
+\begin{lstlisting}
+    fix SHK all shake 0.0001 20 0 b 5 a 6
+    fix SHK all shake 0.0001 20 0 b 2 4 5 a 6
+    fix SHK all shake 0.0001 20 0 m 1.008
+\end{lstlisting}
+
+Com esse \texttt{fix} é possível manter fixos os comprimentos de ligação e/ou ângulos especificados. Os argumentos são a tolerância no deslocamento permitido, o número máximo de iterações, a frequência de impressão de estatísticas (\texttt{0} para nunca) e os tipos de ligações, \texttt{b}, ângulos, \texttt{a}, átomos, \texttt{t} ou massas, \texttt{m} que serão restringidos. No primeiro exemplo, a ligação do tipo 5 e o ângulo do tipo 6, ligação O-H e ângulo H-O-H da água SPC/E nos sistema com etanol são mantidos rígidos, como exige o modelo. No segundo, também ficam rígidas as ligações dos tipos 2 e 4, C-H  e O-H do etanol, permitindo um passo de tempo de \qty{2}{\femto\second}. No terceiro, são restringidas todas as ligações em que pelo menos um dos átomos tem massa 1.008 (com tolerância de 0.1), massa do hidrogênio definida no arquivo \texttt{data.lmp}, sem precisar listar os tipos. Em todos os casos, uma ligação só é restringida se os dois átomos pertencerem ao grupo do \texttt{fix}; como nos exemplos o grupo é \texttt{all}, todas as ligações selecionadas são restringidas. Esse \texttt{fix} deve ser definido após a minimização de energia.
+
+\subparagraph{\href{https://docs.lammps.org/fix_langevin.html}{\underline{\texttt{langevin}}}}\hfill
+
+\begin{lstlisting}
+    fix NVE all nve
+    fix LGV all langevin 300.0 300.0 100.0 48279
+\end{lstlisting}
+
+Esse é um termostato estocástico, que adiciona a cada átomo uma força de atrito, proporcional à sua velocidade, e uma força aleatória. Precisa dos seguintes argumentos: a temperatura inicial, a final, a constante de amortecimento (em unidades de tempo) e uma semente para o gerador de números aleatórios. Diferente do \texttt{nvt}, ele \textbf{não integra} as equações de movimento, devendo ser utilizado em conjunto com o \texttt{fix nve}, como no exemplo. Por ser estocástico, altera a dinâmica do sistema e não é recomendado para calcular propriedades dinâmicas, como coeficientes de difusão.
+
+\subparagraph{\href{https://docs.lammps.org/fix_momentum.html}{\underline{\texttt{momentum}}}}\hfill
+
+\begin{lstlisting}
+    fix MOM all momentum 1000 linear 1 1 1
+\end{lstlisting}
+
+Remove periodicamente o momento linear total do sistema, evitando o deslocamento da caixa como um todo (\textit{flying ice cube}), que pode ser causado por perturbações aleatórias, como no uso do termostato \texttt{langevin}. O primeiro argumento é a frequência, em passos, e \texttt{linear 1 1 1} indica que as três componentes (\textit{x}, \textit{y} e \textit{z}) do momento serão zeradas.
+
+\subparagraph{\href{https://docs.lammps.org/fix_ave_time.html}{\underline{\texttt{ave/time}}}}\hfill
+
+\begin{lstlisting}
+    variable rho equal density
+    fix DENS all ave/time 10 100 1000 v_rho file densidade.dat
+    thermo_style custom step temp press density f_DENS
+\end{lstlisting}
+
+Muito utilizado com outros comandos, o \texttt{ave/time} calcula médias temporais de valores obtidos por \texttt{compute}, \texttt{fix} ou \texttt{variable} e as escreve em um arquivo. Os argumentos \texttt{N\textsubscript{every} N\textsubscript{repeat} N\textsubscript{freq}} definem que o valor é calculado a cada \texttt{N\textsubscript{every}} passos, sendo feita a média de \texttt{N\textsubscript{repeat}} valores e escrita a cada \texttt{N\textsubscript{freq}} passos (\texttt{N\textsubscript{freq}} deve ser múltiplo de \texttt{N\textsubscript{every}} e \texttt{N\textsubscript{every}}~$\times$~\texttt{N\textsubscript{repeat}}~$\leq$~\texttt{N\textsubscript{freq}}). Por exemplo, com \texttt{N\textsubscript{every}~=~2}, \texttt{N\textsubscript{repeat}~=~6}, \texttt{N\textsubscript{freq}~=~100}, utiliza os dados dos passos 90, 92, 94, 96, 98 e 100 para o primeiro cálculo, 190, 192, 194, 196, 198 e 200 para o segundo cálculo, assim por diante. Ou seja, 6 pontos, \texttt{N\textsubscript{repeat} = 6}, espaçados de 2 passos \texttt{N\textsubscript{every} = 2} a cada 100 passos, \texttt{N\textsubscript{freq} = 100}. No exemplo, a densidade é calculada a cada 10 passos (\texttt{N\textsubscript{every}}), a média de 100 valores (\texttt{N\textsubscript{repeat}}) é feita e escrita no arquivo \texttt{densidade.dat} a cada 1000 passos (\texttt{N\textsubscript{freq}}). O argumento \texttt{file} permite definir um arquivo em que os valores serão salvos, mas o valor médio também pode ser impresso no \textit{log} com \texttt{f\_DENS}. Outros exemplos, com a $g(r)$ e o MSD, estão no \hyperref[paragraph:compute]{\underline{\texttt{compute}}}.
+
+\subparagraph{\href{https://docs.lammps.org/fix_deform.html}{\underline{\texttt{deform}}}}\hfill
+
+\begin{lstlisting}
+    # compressao da caixa ate 30 A em x, y e z
+    fix NVT all nvt temp 300.0 300.0 100.0
+    fix DEF all deform 1 x final 0.0 30.0 y final 0.0 30.0 z final 0.0 30.0
+
+    # tracao uniaxial em x, com pressao controlada em y e z
+    fix NPT all npt temp 300.0 300.0 100.0 y 1.0 1.0 1000.0 z 1.0 1.0 1000.0
+    fix DEF all deform 1 x erate 1.0e-5
+\end{lstlisting}
+
+Altera as dimensões ou a forma da caixa ao longo do \texttt{run}. O primeiro argumento é a frequência, em passos, com que a caixa é alterada, seguido da dimensão e de como ela muda: \texttt{final}, você define os limites físicos da caixa, \textit{x\textsubscript{low}}, \textit{x\textsubscript{high}}, \textit{y\textsubscript{low}}, \textit{y\textsubscript{high}}, \textit{z\textsubscript{low}}, \textit{z\textsubscript{high}}, \texttt{scale}, um fator de escala é aplicado na dimensão inicial da caixa. Em ambos os casos o valor final independe do tempo de simulação. Outra forma de alterar o tamanho da caixa é com o \texttt{erate} em que se define uma taxa de deformação, em \unit{\per\femto\second} para \texttt{units real}, então a deformação final depende de quantos passos a simulação irá rodar. Por padrão as posições dos átomos são reescaladas junto com a caixa. O \texttt{deform} \textbf{não integra} as equações de movimento, por isso é sempre utilizado com outro \texttt{fix}, como o \texttt{nvt} no primeiro exemplo. Ele também pode ser combinado com o \texttt{npt}, desde que cada um controle dimensões diferentes, como no segundo exemplo, em que a caixa é esticada em \textit{x} enquanto a pressão é mantida em \textit{y} e \textit{z}.
+
+\subparagraph{\href{https://docs.lammps.org/fix_setforce.html}{\underline{\texttt{setforce}}}}\hfill
+
+\begin{lstlisting}
+    group    wall   type 8
+    group    mobile subtract all wall
+
+    velocity wall set 0.0 0.0 0.0
+    fix      FRZ wall setforce 0.0 0.0 0.0
+    fix      NVT mobile nvt temp 300.0 300.0 100.0
+
+    fix      FRZZ wall setforce NULL NULL 0.0
+\end{lstlisting}
+
+Esse comando é utilizado quando se quer alterar as componentes da força que atuam sobre os átomos do grupo pelos valores informados (\texttt{fx fy fz}). Utilizando \texttt{NULL} em uma componente, ela não é alterada como no último exemplo, em que apenas a força em \textit{z} é zerada. O uso mais comum é congelar átomos, como as paredes de um poro ou os átomos de um eletrodo, com \texttt{setforce 0.0 0.0 0.0}. Como esse \texttt{fix} apenas zera a força, as velocidades desses átomos também devem ser nulas (\texttt{velocity wall set 0.0 0.0 0.0}), e é recomendado deixá-los fora do grupo dos \texttt{fix} de integração e do cálculo de temperatura, como no exemplo. O \texttt{setforce} também atua durante a minimização, mas nesse caso apenas valores iguais a zero são permitidos.
+
+\subparagraph{\href{https://docs.lammps.org/fix_rigid.html}{\underline{\texttt{rigid}}}}\hfill
+
+\begin{lstlisting}
+    group    water   type 6 7
+    group    ethanol subtract all water
+
+    fix      RIG water   rigid/nvt/small molecule temp 300.0 300.0 100.0
+    fix      NVT ethanol nvt temp 300.0 300.0 100.0
+
+    run      0
+    velocity all scale 300.0
+\end{lstlisting}
+
+Com esse \texttt{fix} um conjunto de átomos é tratado como um corpo rígido, integrando o movimento de translação e rotação do corpo como um todo, sem deformações internas. Pode ser usado para simular nanopartículas, ou manter a forma de moléculas como a água sem usar o \texttt{shake}. Existem variantes para cada ensemble, \texttt{rigid/nve}, \texttt{rigid/nvt}, \texttt{rigid/npt} e \texttt{rigid/nph}, que recebem os mesmos argumentos \texttt{temp} e \texttt{iso}/\texttt{aniso} do \texttt{nvt} e \texttt{npt}. Quando se trata de moléculas pequenas existem as versões \texttt{/small} (por exemplo, \texttt{rigid/nvt/small}), mais eficientes para sistemas com muitos grupos pequenos. No exemplo, cada molécula de água é um corpo rígido, enquanto o etanol continua flexível. A forma de agrupar os átomos em corpos é definida logo após o estilo: \texttt{single}, todo o grupo é um único corpo, uma única partícula ou \texttt{molecule}, um corpo por molécula, de acordo com o \texttt{molecule\_id}. Esse \texttt{fix} \textbf{já integra} as equações de movimento, então os átomos dos corpos rígidos não podem estar também em um \texttt{fix nve}, \texttt{nvt} ou \texttt{npt}, já os demais átomos do sistema devem ser integrados por outro \texttt{fix}, aplicado apenas ao grupo não rígido. Também não se deve combinar o \texttt{fix npt} com as variantes \texttt{rigid/npt} ou \texttt{rigid/nph}, pois apenas um \texttt{fix} pode controlar o tamanho da caixa. Como o \texttt{velocity create} pode gerar uma temperatura incorreta para corpos rígidos, recomenda-se executar \texttt{run 0} seguido de \texttt{velocity all scale} para a temperatura desejada, como no exemplo.
+
+\subparagraph{\href{https://docs.lammps.org/fix_electrode.html}{\underline{\texttt{electrode}}}}\hfill
+
+\begin{lstlisting}[mathescape=false]
+    # eletrolito entre dois eletrodos fixos
+    boundary      p p f
+    kspace_style  pppm/electrode 1.0e-7
+    kspace_modify slab 3.0
+
+    group bot  type 1
+    group top  type 2
+    group elec union bot top
+    group liq  subtract all elec
+
+    fix NVT  liq nvt temp 300.0 300.0 100.0
+
+    # alternativas: utilize apenas UM dos fix electrode abaixo
+
+    # potencial constante: -1 V e +1 V
+    fix CONP bot electrode/conp -1.0 1.805 couple top 1.0 symm on
+
+    # carga total constante: -10 e e +10 e
+    fix CONQ bot electrode/conq -10.0 1.805 couple top 10.0
+
+    # rampa de voltagem de 0 a 2 V ao longo do run
+    variable v equal ramp(0.0,2.0)
+    fix CONP bot electrode/conp 0.0 1.805 couple top v_v
+\end{lstlisting}
+
+Esse é o comando responsável por simulações com eletrodos polarizáveis, em que as cargas nos átomos dos eletrodos são recalculadas a cada passo. Dentre as opções disponíveis as mais utilizadas são: a \texttt{electrode/conp} em que cada eletrodo é mantido em um potencial constante, em \unit{\volt} e a \texttt{electrode/conq} em que a carga total do eletrodo é mantida constante, mudando o potencial do eletrodo. O primeiro argumento, logo após o \texttt{ID} do \texttt{fix} é o grupo que contém todos os átomos do primeiro eletrodo do sistema, seguido pelo tipo do \texttt{fix}, nesse caso \texttt{electrode/conp} e então o seu potencial e o parâmetro $\eta$, que é o inverso da largura, em \unit{\per\angstrom}, da gaussiana que descreve a carga de cada átomo do eletrodo. Cada eletrodo adicional é incluído no \texttt{fix} com a opção \texttt{couple} seguido do \texttt{group-ID} que contém os átomos daquele eletrodo e seu potencial. Os grupos dos eletrodos não podem ter átomos em comum, ou seja um mesmo átomo não pode fazer parte do grupo do primeiro e do segundo eletrodo ao mesmo tempo, cada eletrodo deve ter um grupo exclusivo para si, somente com os átomos que o compõem. O potencial do eletrodo pode ser definido como uma variável, o que permite, por exemplo, uma rampa de voltagem, como no último exemplo. A opção \texttt{symm on} impõe que a carga total dos eletrodos seja nula, fazendo com que apenas a diferença de potencial entre eles tenha significado físico. Um ponto importante ao utilizar esse \texttt{fix} é que ele exige um \texttt{kspace\_style} específico, devido às interações de longo alcance do eletrodo, para isso temos variações de alguns \texttt{kspace\_style} já conhecidos como \texttt{ewald/electrode} e \texttt{pppm/electrode}. Quando se utiliza eletrodos nas extremidades do sistema, com geometria eletrodo|eletrólito|eletrodo temos duas opções: utilizar uma caixa não periódica em \textit{z}, \texttt{boundary p p f}, sendo necessário incluir um \texttt{kspace\_modify slab 3.0}, o que adiciona, no cálculo do \texttt{kspace}, um espaço de vácuo entre as réplicas periódicas do sistema na direção \textit{z}, removendo a interação entre elas ou utilizar a opção \texttt{ffield on}, em que a caixa pode ser totalmente periódica, \texttt{boundary p p p}, a não adição do espaço vazio entre as réplicas do sistema faz com que o \texttt{kspace} trabalhe num volume bem menor, melhorando o desempenho, porém essa opção muda a forma de impor a diferença de potencial entre os eletrodos, aplicando um campo elétrico uniforme na caixa, o que exige somente dois eletrodos, perpendiculares a \textit{z} e neutros em conjunto, \texttt{symm on}. Outra opção útil é a escolha do algoritmo que vai calcular as cargas do eletrodo, sendo o algoritmo padrão \texttt{mat\_inv} o mais eficiente, porém exige que os eletrodos permaneçam imóveis durante toda a simulação, o que é feito deixando-os fora dos \texttt{fix} de integração, como no exemplo, ou com o \texttt{setforce}. Já o algoritmo \texttt{cg} é o menos eficiente, porém permite a utilização de eletrodos móveis durante a simulação.
+
+\subparagraph{Combinando \texttt{fix}}\hfill
+
+\textbf{ATENÇÃO}: cada átomo deve ser integrado por apenas um \texttt{fix} de integração \texttt{nve}, \texttt{nvt}, \texttt{npt}, \texttt{nph} ou \texttt{rigid}. Aplicar \texttt{nvt} e \texttt{npt}, ou \texttt{nve} e \texttt{nvt}, ao mesmo grupo faz os átomos serem integrados duas vezes a cada passo; o LAMMPS apenas emite o aviso \texttt{One or more atoms are time integrated more than once}, e os resultados ficam incorretos. Por outro lado, é possível utilizar integradores diferentes em grupos diferentes como nos exemplos do \texttt{setforce}, \texttt{rigid} e \texttt{electrode}, combinar o \texttt{nve} com termostatos que não integram, \texttt{langevin} e combinar um integrador com o \texttt{deform}. Ao trocar de ensemble entre duas etapas, deve-se utilizar \texttt{unfix} antes de definir o novo \texttt{fix}.
+
+\paragraph{\href{https://docs.lammps.org/computes.html}{\underline{\texttt{compute}}}}\hfill
+\label{paragraph:compute}
+
+\begin{lstlisting}
+    compute ID group style args
+    compute RDF all rdf 200 7 7 7 6
+    compute MSD water msd com yes
+    compute PEA all pe/atom
+    uncompute PEA
+\end{lstlisting}
+
+O comando \texttt{compute} define um cálculo realizado sobre um grupo de átomos durante a simulação. Diferente do \texttt{fix}, o \texttt{compute} não altera o sistema e só é calculado quando outro comando solicita o seu valor (\texttt{thermo\_style}, \texttt{fix ave/time}, \texttt{dump custom} ou \texttt{variable}), sendo referenciado como \texttt{c\_ID}. Um \texttt{compute} pode gerar um valor, um conjunto de valores, acessado por \texttt{c\_ID[i]} ou \texttt{c\_ID[*]} ou um valor por átomo. Os estilos mais utilizados são:
+
+\begin{itemize}
+    \item \texttt{rdf} - função de distribuição radial, $g(r)$. Os argumentos são o número de pontos, \textit{bins}, e os pares de tipos de átomos a serem considerados. No exemplo, são calculadas as $g(r)$ Ow-Ow, tipos 7 e 7, e Ow-Hw, tipos 7 e 6. A distância máxima é o \textit{cutoff} do \texttt{pair\_style}.
+    \item \texttt{msd} - deslocamento quadrático médio dos átomos do grupo, utilizado para calcular o coeficiente de difusão. Gera um vetor com quatro valores: os deslocamentos quadráticos em $x$, $y$, $z$ e o total. A opção \texttt{com yes} desconta o deslocamento do centro de massa do grupo.
+    \item \texttt{temp}, \texttt{pressure}, \texttt{pe}, \texttt{ke} - temperatura, pressão, energia potencial e cinética de um grupo.
+    \item \texttt{pe/atom}, \texttt{ke/atom}, \texttt{stress/atom} - valores por átomo, que podem ser escritos com o \texttt{dump custom}.
+\end{itemize}
+
+Para salvar os resultados de um \texttt{compute} em um arquivo utiliza-se o \texttt{fix ave/time}. Para \texttt{compute} que geram vetores, como o \texttt{rdf}, é necessária a opção \texttt{mode vector}.
+
+\begin{lstlisting}
+    fix RDFOUT all ave/time 100 10 1000 c_RDF[*] file rdf.dat mode vector
+    fix MSDOUT water ave/time 100 1 100 c_MSD[4] file msd.dat
+\end{lstlisting}
+
+\subsubsection{Execução da simulação}
+\label{subsubsec:execucao}
+
+Após todas as configurações, basta executar a simulação.
+
+\begin{lstlisting}
+    minimize 1.0e-4 1.0e-6 100 1000
+    run 1000000
+    run 1000000 upto
+\end{lstlisting}
+
+O comando \href{https://docs.lammps.org/minimize.html}{\texttt{\underline{minimize}}} realiza uma minimização de energia do sistema, ajustando as coordenadas dos átomos do sistema. É recomendado sempre realizar uma minimização antes da dinâmica, pois a configuração inicial gerada pelo packmol pode conter átomos muito próximos, gerando forças muito altas no início da simulação. A minimização termina quando algum dos quatro critérios de parada é satisfeito. Esses critérios são definidos pelos argumentos \texttt{etol ftol maxiter maxeval} do comando \texttt{minimize}. O primeiro critério de parada, \texttt{etol}, é a tolerância para variação relativa de energia do sistema. O \texttt{minimize} será encerrado quando a variação de energia entre duas iterações consecutivas, dividida pela energia, for menor que o valor estipulado. De forma semelhante, o segundo critério de parada, \texttt{ftol}, é a tolerância para a força global do sistema, encerrando a minimização quando essa força atinge um valor menor que o estipulado. Utilizar \texttt{0.0} em um desses critérios desativa-o. Os dois últimos argumentos, \texttt{maxiter} e \texttt{maxeval}, são utilizados quando as avaliações de energia e força não atingem o critério estabelecido. O primeiro critério, \texttt{maxiter}, determina o número máximo de iterações, ou seja, de vezes que a direção em que as posições dos átomos serão alteradas pode ser determinada. Já o segundo critério, \texttt{maxeval}, determina o número máximo de vezes que o algoritmo de busca calcula a força e a energia do sistema com base nas novas posições atômicas.
+
+Já o comando \href{https://docs.lammps.org/run.html}{\texttt{\underline{run}}} executa a simulação por um número de passos determinado com todas as configurações, aplicando todas as restrições e potenciais definidos anteriormente. Uma opção interessante para se utilizar com o comando \texttt{run} é \texttt{upto}. Essa opção é extremamente valiosa quando o cálculo é executado em servidores com filas, como o SDumont, uma vez que, quando uma simulação é encerrada pelo tempo limite da fila e é necessário reiniciá-la, a presença desse comando garante que, a partir do \texttt{timestep} atual a simulação seja executada somente até o valor especificado. Por exemplo, caso uma simulação seja reiniciada a partir do passo \num{10000} com o comando \texttt{run 100000 upto} a simulação será executada por mais \num{90000} passos apenas.
+
+Os comandos de configuração e execução podem ser repetidos quantas vezes forem necessárias, permitindo, em um mesmo arquivo de entrada, realizar diferentes etapas da simulação, como minimização, equilibração e produção.
+
+\subsubsection{Exemplo completo}
+\label{subsubsec:exemplo}
+
+O arquivo abaixo reúne os comandos descritos nas seções anteriores para a mistura de 40 moléculas de etanol e 300 moléculas de água SPC/E utilizada como exemplo neste tutorial. A simulação é dividida em minimização, equilibração no ensemble NVT, equilibração no ensemble NPT e produção no ensemble NPT. Os números dos tipos de átomos, ligações e ângulos (\texttt{type 6 7}, \texttt{b 5 a 6}, \texttt{rdf 200 7 7 7 6}) correspondem aos do \texttt{data.lmp} do exemplo e devem ser conferidos para cada novo sistema.
+
+\begin{lstlisting}[mathescape=false]
+# Etanol + agua SPC/E - exemplo do tutorial
+
+# ---------- Inicializacao ----------
+units           real
+boundary        p p p
+
+atom_style      full
+bond_style      harmonic
+angle_style     harmonic
+dihedral_style  opls
+special_bonds   lj/coul 0.0 0.0 0.5
+
+pair_style      hybrid lj/cut/coul/long 12.0 12.0
+pair_modify     tail yes
+kspace_style    pppm 1.0e-5
+
+# ---------- Definicao do sistema ----------
+read_data       data.lmp
+include         pair.lmp
+
+# ---------- Configuracao ----------
+variable        T     index 300.0
+variable        P     index 1.0
+variable        seed  index 12345
+
+group           water type 6 7
+
+neighbor        2.0 bin
+neigh_modify    delay 0 every 1 check yes
+
+thermo          1000
+thermo_style    custom step cpu cpuremain temp press pe ke etotal density
+thermo_modify   flush yes
+
+# ---------- 1) Minimizacao ----------
+minimize        1.0e-4 1.0e-6 100 1000
+reset_timestep  0
+
+# ---------- 2) Equilibracao NVT ----------
+timestep        1.0
+velocity        all create ${T} ${seed} dist gaussian mom yes rot yes
+fix             SHK all shake 0.0001 20 0 b 5 a 6
+
+fix             NVT all nvt temp ${T} ${T} 100.0
+run             100000
+unfix           NVT
+
+# ---------- 3) Equilibracao NPT ----------
+fix             NPT all npt temp ${T} ${T} 100.0 iso ${P} ${P} 1000.0
+run             500000
+write_restart   equil.restart
+reset_timestep  0
+
+# ---------- 4) Producao NPT ----------
+restart         50000 restart.a.lmp restart.b.lmp
+
+dump            TRJ all custom 5000 traj.lammpstrj id mol type q xu yu zu
+dump_modify     TRJ sort id
+
+compute         RDF all rdf 200 7 7 7 6
+fix             RDFOUT all ave/time 100 10 1000 c_RDF[*] file rdf.dat mode vector
+
+compute         MSD water msd com yes
+fix             MSDOUT water ave/time 100 1 100 c_MSD[4] file msd.dat
+
+run             2000000
+
+write_data      final.lmp
+write_restart   final.restart
+\end{lstlisting}
+
+\subsection{\texttt{pair.lmp}}
+\label{subsec:pair.lmp}
+
+Esse arquivo contém a combinação geométrica dos parâmetros $\sigma$ e $\varepsilon$ entre os diferentes átomos do sistema, assim como o tipo de interação que será utilizada para computar as interações interatômicas. Por incluir o nome do estilo em cada linha, esse arquivo deve ser utilizado com \texttt{pair\_style hybrid}, como no \texttt{in.lmp} gerado pelo \texttt{fftool}.
+{\footnotesize
+\begin{lstlisting}
+pair_coeff atom_1    atom_2   pair_style       $\varepsilon$         $\sigma$ 
+pair_coeff    1        1   lj/cut/coul/long 0.065999 3.500000 # C3H C3H
+\end{lstlisting}}
+
+\subsection{\texttt{data.lmp}}
+\label{subsec:data.lmp}
+
+Esse arquivo contém a descrição do sistema que será simulado e é dividido em duas partes: cabeçalho e corpo.
+
+\subsubsection{Cabeçalho}
+
+A primeira linha do cabeçalho costuma ser apenas um comentário para descrever o sistema e/ou conter informações do software que gerou o arquivo. Essa linha sempre é ignorada pelo LAMMPS, mesmo sem o símbolo de comentário, \#. Nas demais linhas, os comentários são sinalizados por \#. As próximas linhas correspondem ao número de átomos, ligações, ângulos, diedros, tipos diferentes de átomos, ligações, ângulos, diedros e as dimensões iniciais e finais de cada lado da caixa de simulação.
+
+\begin{lstlisting}
+created by fftool
+
+# atoms
+# bonds
+# angles
+# dihedrals
+# atom types
+# bond types
+# angle types
+# dihedral types
+# # xlo xhi
+# # ylo yhi
+# # zlo zhi
+
+
+1260 atoms
+920 bonds
+820 angles
+480 dihedrals
+7 atom types
+5 bond types
+6 angle types
+4 dihedral types
+0.000000 24.583942 xlo xhi
+0.000000 24.583942 ylo yhi
+0.000000 24.583942 zlo zhi
+
+\end{lstlisting}
+
+\subsubsection{Corpo}
+
+O corpo do arquivo contém as informações de massa, coeficientes de ligações, ângulo e diedro, informações atômicas e de topologia das moléculas do sistema. É comum que no final de cada linha dessa parte do arquivo tenha um comentário com a descrição do parâmetro correspondente. A quantidade e ordem de cada coeficiente/parâmetro pode ser encontrada na documentação do LAMMPS (\href{https://docs.lammps.org/Commands_pair.html}{\underline{Interações Interatômicas}}, \href{https://docs.lammps.org/Commands_bond.html}{\underline{Interações Intramoleculares}} e \href{https://docs.lammps.org/atom_style.html}{\underline{Informações Atômicas}})
+
+\begin{lstlisting}
+Masses
+
+id mass  # nome do átomo
+...
+id mass  # nome do átomo
+
+1   12.011  # C3H
+...
+7   15.999  # Ow
+
+
+
+Bond Coeffs
+
+bond_id coeff_1 coeff_2  # átomos da ligação
+...
+bond_id coeff_1 coeff_2  # átomos da ligação
+
+1   267.999522     1.529000  # CT-CT
+...
+5   517.630258     1.000000  # Ow-Hw
+
+Angle Coeffs
+
+angle_id coeff_1 coeff_2  # átomos do ângulo
+...
+angle_id coeff_1 coeff_2  # átomos do ângulo
+
+1    37.500000   110.700000  # HC-CT-CT
+...
+6    37.950526   109.470000  # Hw-Ow-Hw
+
+Dihedral Coeffs
+
+dihedral_id coeff_1 coeff_2 coeff_3 coeff_4 # átomos do diedro
+...
+dihedral_id coeff_1 coeff_2 coeff_3 coeff_4 # átomos do diedro
+
+1     0.000000     0.000000     0.300000     0.000000  # HC-CT-CT-HC
+...
+4     0.000000     0.000000     0.450000     0.000000  # HC-CT-OH-HO
+
+Atoms
+
+atom_id molecule_id atom_type q x y z # tipo de átomo
+
+1  1  1 -0.180000 5.580796e+00 1.887952e+01 2.246095e+01  # C3H ethanol
+...
+1260 340 6 0.423800 1.619740e+01 1.311125e+01 2.551218e+00  # Hw SPCE
+
+
+Bonds
+
+id bond_id atom_1_id atom_2_id # tipo de ligação
+...
+id bond_id atom_1_id atom_2_id # tipo de ligação
+
+1    1       1       2  # CT-CT
+...
+920    5    1260    1259  # Ow-Hw
+
+
+Angles
+
+id angle_id atom_1_id atom_2_id atom_3_id # tipo de ângulo
+...
+id angle_id atom_1_id atom_2_id atom_3_id # tipo de ângulo
+
+1    1       2       1       3  # HC-CT-CT
+...
+820    6    1258    1259    1260  # Hw-Ow-Hw
+
+Dihedrals
+
+id dihedral_id atom_1_id atom_2_id atom_3_id atom_4_id # tipo de diedro
+...
+id dihedral_id atom_1_id atom_2_id atom_3_id atom_4_id # tipo de diedro
+
+1    1       3       1       2       6  # HC-CT-CT-HC
+...
+480    4     359     353     358     360  # HC-CT-OH-HO
+
+\end{lstlisting}
+
+\section{Executando o LAMMPS}
+\label{sec:executando}
+
+O nome do executável do LAMMPS depende de como ele foi compilado/instalado, sendo os mais comuns \texttt{lmp}, \texttt{lmp\_serial} e \texttt{lmp\_mpi}. O arquivo de entrada é informado com a opção \texttt{-in}.
+
+\begin{lstlisting}[language=bash, mathescape=false]
+# execução serial
+lmp -in in.lmp
+
+# execução paralela com 8 processos em MPI
+mpirun -np 8 lmp -in in.lmp
+
+# alterando uma variável do arquivo de entrada e definindo o nome do arquivo de log
+mpirun -np 8 lmp -in in.lmp -log nvt_350K.log -var T 350.0
+\end{lstlisting}
+
+A opção \texttt{-var} define uma variável antes da leitura do arquivo de entrada e como variáveis do estilo \texttt{index} não são redefinidas pelo arquivo de entrada, é possível utilizar o mesmo arquivo \texttt{in.lmp} para diferentes temperaturas, pressões entre outros sem editá-lo.
+
+Em servidores com sistemas de filas, como o SDumont, a execução é feita com \textit{script} de submissão próprio, em que se carregam os módulos necessários e executa-se o LAMMPS com o comando MPI do servidor. Um exemplo está disponível abaixo, mas sempre consulte a documentação do próprio servidor para detalhes particulares do mesmo.
+
+\begin{lstlisting}[language=bash, mathescape=false]
+#!/bin/bash
+#SBATCH --nodes=4
+#SBATCH --ntasks-per-node=48
+#SBATCH --ntasks=192
+#SBATCH -p FILA-PARA-EXECUTAR-O-JOB
+#SBATCH -J NOME-DO-JOB
+#SBATCH --time=WALLTIME-DE-ACORDO-COM-A-FILA
+
+#Exibe os nos alocados para o Job
+echo $SLURM_JOB_NODELIST
+nodeset -e $SLURM_JOB_NODELIST
+
+cd $SLURM_SUBMIT_DIR
+
+#Carrega o modulo do lammps
+module load lammps/22Jul2025_openmpi-4.1.8_cpu
+
+#Configura o executavel
+EXEC=lmp
+
+#Uma thread OpenMP por processo MPI
+export OMP_NUM_THREADS=1
+
+mpirun -np $SLURM_NTASKS $EXEC -sf hybrid omp opt -in in.lmp
+
+\end{lstlisting}
+
+\section{Analisando os resultados}
+
+\subsection{Arquivo de log}
+
+Todas as informações impressas na tela são salvas no arquivo \texttt{log.lammps}. Além das grandezas definidas no \texttt{thermo\_style}, ao final de cada \texttt{run} são apresentadas estatísticas de desempenho, como o tempo gasto em cada parte do cálculo (\texttt{Pair}, \texttt{Kspace}, \texttt{Neigh}, \texttt{Comm}) e o desempenho em \unit{\nano\second\per\day}. A evolução das grandezas termodinâmicas pode ser visualizada rapidamente com o \href{https://andeplane.github.io/LAMMPSLogPlotter/}{\underline{LammpsLogPlotter}}, ou com um programa próprio.
+
+Antes de iniciar a etapa de produção, deve-se verificar se o sistema está equilibrado: a temperatura, a energia potencial e a densidade devem flutuar em torno de um valor médio constante, sem tendência de aumento ou diminuição. A pressão instantânea possui flutuações muito grandes (centenas de \unit{\atmosphere}) em sistemas pequenos, o que é normal; o que importa é o seu valor médio.
+
+\subsection{Visualização da trajetória}
+
+A trajetória pode ser visualizada no VMD. Como os arquivos de trajetória não contêm a topologia das moléculas, recomenda-se carregar primeiro o \texttt{data.lmp} e depois a trajetória. No console Tk do VMD (\textit{Extensions} $\rightarrow$ \textit{Tk Console}):
+
+\begin{lstlisting}[mathescape=false]
+topo readlammpsdata data.lmp full
+mol addfile traj.lammpstrj type lammpstrj waitfor all
+\end{lstlisting}
+
+Dessa forma o VMD reconhece as ligações e as moléculas, permitindo selecionar átomos por \texttt{resid}/\texttt{fragment} e corrigir as moléculas cortadas pelas condições periódicas com o comando \texttt{pbc wrap -compound fragment -all}.
+
+\section{Erros comuns}
+\begin{itemize}
+    \item \texttt{ERROR: Lost atoms: original N current M} - átomos foram perdidos durante a simulação, normalmente porque se moveram uma distância muito grande em um único passo. Isso geralmente ocorre por um ou mais dos seguintes motivos: configuração inicial com átomos sobrepostos - falta de minimização, \texttt{timestep} muito grande, ou parâmetros do campo de força incorretos.
+    \item \texttt{ERROR: Bond atoms X Y missing} - similar ao anterior, um átomo de uma ligação se distanciou do outro mais do que o permitido, as causas são, geralmente, as mesmas do item anterior.
+    \item \texttt{ERROR: Out of range atoms - cannot compute PPPM} - um átomo se moveu para muito longe da caixa entre duas reconstruções da lista de vizinhos. Geralmente é causado por forças muito altas entre os átomos, devido a uma minimização insuficiente ou a um \texttt{timestep} grande, mas também pode ser solucionado com reconstruções mais frequentes da lista de vizinhos, configurada no \hyperref[paragraph:neigh_modify]{\texttt{neigh\_modify}}.
+    \item \texttt{ERROR: Unknown pair style} ou \texttt{fix style}, \texttt{kspace\_style} - erro de digitação no nome do estilo ou o pacote que contém esse estilo não foi incluído na compilação do LAMMPS (verificar com \texttt{lmp -h}).
+    \item \texttt{ERROR: All pair coeffs are not set} - faltou definir os coeficientes de interação de algum par de átomos, pode ser causado ao esquecer de importar o arquivo com as definições dos coeficientes, ou, caso tenha informado apenas os coeficientes de interação para átomos do mesmo tipo, a definição do \hyperref[paragraph:pair_modify]{\texttt{pair\_modify}}.
+    \item \texttt{ERROR: Did not assign all atoms correctly} - ao ler o \texttt{data.lmp} algum átomo está fora das dimensões da caixa informadas no cabeçalho.
+    \item  \texttt{WARNING: System is not charge neutral} - a soma das cargas do sistema não é zero, o que gera artefatos no cálculo das interações de longo alcance. Verificar o número de cátions e ânions, assim como a distribuição de cargas nos átomos do sistema.
+\end{itemize}
+
+\end{document}

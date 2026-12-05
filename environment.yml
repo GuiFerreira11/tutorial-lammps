@@ -1,0 +1,13 @@
+name: tutorial-lammps
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - lammps=2025.07.22=cpu_*_mpi_mpich_*   # LAMMPS com MPI (executaveis lmp e lmp_mpi)
+  - mpich
+  - packmol=21.2.1
+  - numpy
+  - matplotlib
+  - py3dmol
+  - jupyterlab
+  - ipykernel

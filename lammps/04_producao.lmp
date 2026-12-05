@@ -1,0 +1,51 @@
+# Etapa 4: producao NVT
+# Uma curta reequilibracao apos a reescala da caixa, seguida da producao,
+# com trajetoria, funcoes de distribuicao radial e deslocamento quadratico medio.
+
+variable        T      index 300.0     # temperatura (K)
+variable        neq    index 2500      # reequilibracao: 5 ps
+variable        nprod  index 10000     # producao: 10000 x 2 fs = 20 ps
+
+read_restart    03_npt.restart
+include         pair.lmp               # coeficientes do pair hybrid nao sao recuperados do restart
+kspace_style    pppm 1.0e-5            # nao e salvo no restart
+
+neighbor        2.0 bin
+neigh_modify    delay 0 every 1 check yes
+
+fix             SHK all shake 0.0001 20 0 b 2 4 5 a 6
+timestep        2.0
+
+fix             NVT all nvt temp ${T} ${T} 200.0
+
+thermo          250
+thermo_style    custom step time temp press pe ke etotal density
+
+# ---------- reequilibracao ----------
+run             ${neq}
+reset_timestep  0
+
+# ---------- producao ----------
+group           Ow  type 7             # oxigenio da agua
+group           Oe  type 4             # oxigenio do etanol
+
+# trajetoria: coordenadas nao "dobradas" (xu yu zu), uteis para o MSD
+dump            TRJ all custom 500 04_prod.lammpstrj id mol type element q xu yu zu
+dump_modify     TRJ element C C H O H H O sort id
+# trajetoria para visualizacao (coordenadas dentro da caixa)
+dump            VIS all xyz 1000 04_prod_vis.xyz
+dump_modify     VIS element C C H O H H O sort id
+
+# g(r): Ow-Ow, Ow-Hw, Oe-Ow e Oe-Oe, media sobre toda a producao
+compute         RDF all rdf 150 7 7 7 6 4 7 4 4
+fix             RDFOUT all ave/time 50 $(v_nprod/50) ${nprod} c_RDF[*] file 04_rdf.dat mode vector
+
+# MSD dos oxigenios da agua e do etanol
+compute         MSDW Ow msd com yes
+compute         MSDE Oe msd com yes
+fix             MSDOUT all ave/time 100 1 100 c_MSDW[4] c_MSDE[4] file 04_msd.dat
+
+run             ${nprod}
+
+write_data      04_final.data
+write_restart   04_final.restart

@@ -1,0 +1,28 @@
+# Etapa 2: equilibracao NVT
+# Atribui velocidades e leva o sistema ate a temperatura alvo com volume fixo.
+
+variable        T     index 300.0      # temperatura (K)
+variable        seed  index 12345      # semente do gerador de velocidades
+variable        nsteps index 5000      # 5000 x 2 fs = 10 ps
+
+read_restart    01_min.restart
+include         pair.lmp               # coeficientes do pair hybrid nao sao recuperados do restart
+kspace_style    pppm 1.0e-5            # nao e salvo no restart
+
+neighbor        2.0 bin
+neigh_modify    delay 0 every 1 check yes
+
+# ligacoes com H (tipos 2, 4 e 5) e angulo da agua (tipo 6) rigidos
+fix             SHK all shake 0.0001 20 0 b 2 4 5 a 6
+timestep        2.0
+reset_timestep  0
+
+velocity        all create ${T} ${seed} dist gaussian mom yes rot yes
+fix             NVT all nvt temp ${T} ${T} 200.0
+
+thermo          250
+thermo_style    custom step time temp press pe ke etotal density
+
+run             ${nsteps}
+
+write_restart   02_nvt.restart

@@ -1,0 +1,15 @@
+# Etapa 1: minimizacao de energia
+# Remove sobreposicoes da configuracao gerada pelo packmol.
+
+include         sistema.lmp
+
+neighbor        2.0 bin
+neigh_modify    delay 0 every 1 check yes
+
+thermo          50
+thermo_style    custom step pe evdwl ecoul elong ebond eangle edihed fnorm
+
+minimize        1.0e-4 1.0e-6 1000 10000
+
+write_restart   01_min.restart
+write_data      01_min.data
