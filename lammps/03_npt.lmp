@@ -2,7 +2,7 @@
 #
 # A simulacao e dividida em blocos. Ao final de cada bloco, a densidade
 # media do bloco e comparada com a do bloco anterior. Quando a variacao
-# relativa fica abaixo de "tol" em duas comparacoes seguidas, o laco termina. "nmax" limita o numero
+# relativa fica abaixo de "tol" em tres comparacoes seguidas, o laco termina. "nmax" limita o numero
 # de blocos caso a densidade nao estabilize.
 # No final, a caixa e reescalada para o tamanho medio do ultimo bloco,
 # para que a producao NVT seja feita na densidade de equilibrio.
@@ -44,7 +44,7 @@ variable        nb equal $i
 variable        dif equal abs(f_MEDIA[1]-v_rho_ant)/f_MEDIA[1]
 print           "BLOCO ${nb}: densidade media = $(f_MEDIA[1]:%.4f) g/cm3, variacao relativa = $(v_dif:%.4f)"
 if              "${dif} < ${tol}" then "variable nok equal $(v_nok+1)" else "variable nok equal 0"
-if              "${nok} >= 2" then "jump SELF fim"
+if              "${nok} >= 3" then "jump SELF fim"
 variable        rho_ant equal $(f_MEDIA[1])
 next            i
 jump            SELF laco
