@@ -1,22 +1,18 @@
 # Tutorial de LAMMPS: mistura de etanol e água
 
-Tutorial interativo, em um notebook Jupyter, para novos alunos do grupo. Ele monta,
-simula e analisa uma mistura de 40 moléculas de etanol (OPLS-AA) e 300 de água (SPC/E)
-usando fftool, packmol e LAMMPS, passando por todas as etapas de uma simulação de
-dinâmica molecular. Os comandos do LAMMPS usados aqui são explicados no tutorial em PDF
-do grupo.
+Tutorial interativo, em um notebook Jupyter. Ele monta, simula e analisa uma mistura de 40 moléculas de etanol (OPLS-AA) e 300 de água (SPC/E) usando fftool, packmol e LAMMPS, passando por todas as etapas de uma simulação de dinâmica molecular. Os comandos do LAMMPS usados aqui são explicados no tutorial em PDF.
 
 ## Etapas
 
-| Etapa | Programa / arquivo | O que faz |
-|---|---|---|
-| 1 | `fftool ... --rho 38.0` | define a caixa e gera `pack.inp` |
-| 2 | `packmol < pack.inp` | posiciona as moléculas (`simbox.xyz`) |
-| 3 | `fftool ... --lmp --allpairs` | gera `data.lmp`, `pair.lmp` e `in.lmp` |
-| 4 | `lammps/01_minimizacao.lmp` | minimização de energia |
-| 5 | `lammps/02_nvt.lmp` | equilibração NVT, 10 ps |
-| 6 | `lammps/03_npt.lmp` | NPT em blocos de 5 ps até a densidade estabilizar; reescala a caixa |
-| 7 | `lammps/04_producao.lmp` | reequilibração (5 ps) e produção NVT (20 ps): trajetória, g(r) e MSD |
+| Etapa | Programa / arquivo            | O que faz                                                            |
+| ----- | ----------------------------- | -------------------------------------------------------------------- |
+| 1     | `fftool ... --rho 38.0`       | define a caixa e gera `pack.inp`                                     |
+| 2     | `packmol < pack.inp`          | posiciona as moléculas (`simbox.xyz`)                                |
+| 3     | `fftool ... --lmp --allpairs` | gera `data.lmp`, `pair.lmp` e `in.lmp`                               |
+| 4     | `lammps/01_minimizacao.lmp`   | minimização de energia                                               |
+| 5     | `lammps/02_nvt.lmp`           | equilibração NVT, 10 ps                                              |
+| 6     | `lammps/03_npt.lmp`           | NPT em blocos de 5 ps até a densidade estabilizar; reescala a caixa  |
+| 7     | `lammps/04_producao.lmp`      | reequilibração (5 ps) e produção NVT (20 ps): trajetória, g(r) e MSD |
 
 Tempo total: cerca de 5 minutos usando um núcleo de um computador atual. Com mais
 processos MPI (variável `NPROC` no início do notebook), o tempo diminui: com 2
@@ -57,7 +53,7 @@ cd tutorial-lammps
 ```
 
 Sem o `git`, também é possível baixar o repositório como `.zip` pelo botão
-*Code → Download ZIP* do GitHub e descompactá-lo.
+_Code → Download ZIP_ do GitHub e descompactá-lo.
 
 ### 3. Criar o ambiente
 
@@ -161,5 +157,5 @@ usam apenas os pacotes `MOLECULE` e `KSPACE` do LAMMPS.
 - fftool e arquivos de moléculas/campos de força em `entrada/`: Agilio Padua,
   <https://github.com/paduagroup/fftool> (licença MIT, ver `ferramentas/fftool/LICENSE`).
   Versão incluída: commit `d89546c` (abril de 2026).
-- packmol: L. Martínez et al., *J. Comput. Chem.* 30, 2157 (2009).
-- LAMMPS: A. P. Thompson et al., *Comput. Phys. Commun.* 271, 108171 (2022).
+- packmol: L. Martínez et al., _J. Comput. Chem._ 30, 2157 (2009).
+- LAMMPS: A. P. Thompson et al., _Comput. Phys. Commun._ 271, 108171 (2022).
